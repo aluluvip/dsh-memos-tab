@@ -1,0 +1,427 @@
+/**
+ * dsh-memos-panel — Host half.
+ *
+ * Keeps the memos connection secret on this machine (DSH credentials record,
+ * with a read-through fallback to the existing dsh-memos plugin's JSON file)
+ * and proxies the memos v1 API for the right-sidebar panel.
+ */
+import { readFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import path from 'node:path'
+
+export const name = 'dsh-memos-panel'
+export const inject = ['webServer', 'credentials']
+
+const ROUTE_PREFIX = '/api/dsh-memos-panel'
+const RECORD_KEY = 'dsh-memos-panel/connection'
+const LEGACY_CONFIG_FILE = path.join(homedir(), '.dsh', 'dsh-memos.json')
+const REQUEST_TIMEOUT_MS = 15000
+const MAX_JSON_BODY_BYTES = 256 * 1024
+const MEMO_PAGE_LIMIT = 30
+const VISIBILITIES = new Set(['PRIVATE', 'PROTECTED', 'PUBLIC', 'SPACE'])
+
+class ApiError extends Error {
+  constructor(status, message) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+function mask(value) {
+  if (!value) return ''
+  if (value.length <= 4) return '****'
+  if (value.length <= 8) return value.slice(0, 1) + '****' + value.slice(-1)
+  return value.slice(0, 4) + '****' + value.slice(-4)
+}
+
+function normalizeServerUrl(value) {
+  let url = String(value || '').trim()
+  if (!url) return ''
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url
+  let parsed
+  try {
+    parsed = new URL(url)
+  } catch {
+    throw new ApiError(400, '服务器地址不是合法 URL: ' + url)
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new ApiError(400, '服务器地址仅支持 http/https: ' + url)
+  }
+  if (!parsed.hostname) throw new ApiError(400, '服务器地址缺少主机名: ' + url)
+  return parsed.origin + (parsed.pathname === '/' ? '' : parsed.pathname.replace(/\/+$/, ''))
+}
+
+function escapeCelString(value) {
+  return String(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/[\u0000-\u001f]+/g, ' ')
+}
+
+function memoId(memo) {
+  const value = typeof memo?.name === 'string' ? memo.name : ''
+  return value.startsWith('memos/') ? value.slice('memos/'.length) : value
+}
+
+function mapMemo(memo) {
+  return {
+    id: memoId(memo),
+    content: typeof memo?.content === 'string' ? memo.content : '',
+    tags: Array.isArray(memo?.tags) ? memo.tags : [],
+    pinned: memo?.pinned === true,
+    visibility: typeof memo?.visibility === 'string' ? memo.visibility : 'PRIVATE',
+    space: typeof memo?.space === 'string' ? memo.space : '',
+    state: typeof memo?.state === 'string' ? memo.state : '',
+    createTime: typeof memo?.createTime === 'string' ? memo.createTime : '',
+    updateTime: typeof memo?.updateTime === 'string' ? memo.updateTime : '',
+  }
+}
+
+function viewOf(connection) {
+  return {
+    configured: Boolean(connection),
+    serverUrl: connection?.serverUrl || '',
+    masked: connection ? mask(connection.accessToken) : '',
+    source: connection?.source || '',
+  }
+}
+
+async function readLegacyConnection() {
+  try {
+    const raw = await readFile(LEGACY_CONFIG_FILE, 'utf8')
+    const parsed = JSON.parse(raw)
+    const serverUrl = normalizeServerUrl(parsed?.serverUrl || '')
+    const accessToken = typeof parsed?.accessToken === 'string' ? parsed.accessToken.trim() : ''
+    if (serverUrl && accessToken) return { serverUrl, accessToken, source: 'dsh-memos' }
+  } catch {
+    // Missing, unreadable or malformed legacy config is simply not configured.
+  }
+  return null
+}
+
+async function readConnection(ctx) {
+  try {
+    const record = await ctx.credentials.readRecord(RECORD_KEY)
+    if (record?.kind === 'grant' && record.payload && typeof record.payload === 'object') {
+      const serverUrl = normalizeServerUrl(record.payload.serverUrl || '')
+      const accessToken = typeof record.payload.accessToken === 'string' ? record.payload.accessToken.trim() : ''
+      if (serverUrl && accessToken) return { serverUrl, accessToken, source: 'credentials' }
+    }
+  } catch {
+    // Fall through to the legacy file; a broken credential store must not hide it.
+  }
+  return await readLegacyConnection()
+}
+
+async function saveConnection(ctx, patch) {
+  const current = await readConnection(ctx)
+  const serverUrl = patch && Object.prototype.hasOwnProperty.call(patch, 'serverUrl')
+    ? normalizeServerUrl(patch.serverUrl)
+    : current?.serverUrl || ''
+  if (!serverUrl) throw new ApiError(400, '服务器地址不能为空')
+  const accessToken = typeof patch?.accessToken === 'string' && patch.accessToken.trim()
+    ? patch.accessToken.trim()
+    : current?.accessToken || ''
+  if (!accessToken) throw new ApiError(400, '访问令牌不能为空')
+  await ctx.credentials.modifyRecord(RECORD_KEY, async () => ({
+    kind: 'grant',
+    payload: { serverUrl, accessToken },
+  }))
+  return viewOf(await readConnection(ctx))
+}
+
+async function apiRequest(connection, method, apiPath, options = {}) {
+  const url = new URL(connection.serverUrl + '/api/v1' + apiPath)
+  for (const [key, value] of Object.entries(options.query || {})) {
+    if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value))
+  }
+  const headers = {
+    Accept: 'application/json',
+    Authorization: 'Bearer ' + connection.accessToken,
+  }
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  let response
+  try {
+    response = await fetch(url, {
+      method,
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
+  } catch (error) {
+    throw new ApiError(502, '无法连接 memos 服务器（' + connection.serverUrl + '）：' +
+      String(error instanceof Error ? error.message : error))
+  }
+  const text = await response.text()
+  let data = null
+  try {
+    data = text ? JSON.parse(text) : null
+  } catch {
+    data = null
+  }
+  if (!response.ok) {
+    const detail = (data && typeof data === 'object' && (data.message || data.error)) || text.slice(0, 200)
+    if (response.status === 401 || response.status === 403) {
+      throw new ApiError(401, 'memos 认证失败（HTTP ' + response.status +
+        '）：访问令牌无效、过期或已删除，请重新配置访问令牌。' + (detail ? ' ' + detail : ''))
+    }
+    if (response.status === 404) throw new ApiError(404, 'memos 资源不存在（404）。')
+    throw new ApiError(response.status >= 400 && response.status < 500 ? response.status : 502,
+      'memos 请求失败（HTTP ' + response.status + '）' + (detail ? '：' + detail : ''))
+  }
+  return data === null ? {} : data
+}
+
+async function requireConnection(ctx) {
+  const connection = await readConnection(ctx)
+  if (!connection) {
+    throw new ApiError(409, '尚未配置 memos 连接。请在面板中填写服务器地址和访问令牌（PAT）。')
+  }
+  return connection
+}
+
+function listOptions(url) {
+  const limitValue = Number.parseInt(url.searchParams.get('limit') || '', 10)
+  const limit = Number.isFinite(limitValue) && limitValue > 0 ? Math.min(limitValue, 100) : MEMO_PAGE_LIMIT
+  const query = (url.searchParams.get('query') || '').trim()
+  let filter = ''
+  if (query.startsWith('#') && query.slice(1).trim()) {
+    filter = '"' + escapeCelString(query.slice(1).trim()) + '" in tags'
+  } else if (query) {
+    filter = 'content.contains("' + escapeCelString(query) + '")'
+  }
+  return {
+    pageSize: limit,
+    pageToken: url.searchParams.get('pageToken') || '',
+    orderBy: 'create_time desc',
+    filter,
+  }
+}
+
+async function listMemos(connection, url) {
+  const data = await apiRequest(connection, 'GET', '/memos', { query: listOptions(url) })
+  return {
+    memos: (Array.isArray(data.memos) ? data.memos : []).map(mapMemo),
+    nextPageToken: typeof data.nextPageToken === 'string' ? data.nextPageToken : '',
+  }
+}
+
+function readMemoFields(body) {
+  const fields = {}
+  if (typeof body?.content === 'string') fields.content = body.content
+  if (typeof body?.visibility === 'string') {
+    if (!VISIBILITIES.has(body.visibility)) throw new ApiError(400, '可见性取值无效。')
+    fields.visibility = body.visibility
+  }
+  if (typeof body?.pinned === 'boolean') fields.pinned = body.pinned
+  return fields
+}
+
+async function createMemo(connection, body) {
+  const fields = readMemoFields(body)
+  if (typeof fields.content !== 'string' || !fields.content.trim()) {
+    throw new ApiError(400, '内容不能为空。')
+  }
+  if (fields.visibility === 'SPACE') {
+    throw new ApiError(400, 'SPACE 可见性需要在 memos 中指定空间，当前面板不支持创建 SPACE 笔记。')
+  }
+  const payload = {
+    content: fields.content,
+    visibility: fields.visibility || 'PRIVATE',
+  }
+  if (typeof fields.pinned === 'boolean') payload.pinned = fields.pinned
+  const data = await apiRequest(connection, 'POST', '/memos', { body: payload })
+  let created = mapMemo(data)
+  // memos v0.31 ignores pinned on CreateMemo; apply it with an explicit update.
+  if (fields.pinned === true && !created.pinned && created.id) {
+    try {
+      const updated = await apiRequest(connection, 'PATCH', '/memos/' + encodeURIComponent(created.id), {
+        query: { updateMask: 'pinned' },
+        body: { pinned: true },
+      })
+      created = mapMemo(updated)
+    } catch {
+      // Keep the created memo; the panel reports that pinning did not apply.
+    }
+  }
+  return created
+}
+
+async function updateMemo(connection, id, body) {
+  const fields = readMemoFields(body)
+  const maskFields = Object.keys(fields)
+  if (maskFields.length === 0) throw new ApiError(400, '没有可保存的修改。')
+  if (typeof fields.content === 'string' && !fields.content.trim()) {
+    throw new ApiError(400, '内容不能为空。')
+  }
+  const data = await apiRequest(connection, 'PATCH', '/memos/' + encodeURIComponent(id), {
+    query: { updateMask: maskFields.join(',') },
+    body: fields,
+  })
+  return mapMemo(data)
+}
+
+async function getMemo(connection, id) {
+  return mapMemo(await apiRequest(connection, 'GET', '/memos/' + encodeURIComponent(id)))
+}
+
+async function deleteMemo(connection, id) {
+  await apiRequest(connection, 'DELETE', '/memos/' + encodeURIComponent(id))
+}
+
+async function testConnection(ctx) {
+  const connection = await readConnection(ctx)
+  if (!connection) return { ok: false, message: '尚未配置服务器地址或访问令牌。' }
+  let version = ''
+  let reachable = false
+  try {
+    const response = await fetch(connection.serverUrl + '/api/v1/instance/profile', {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
+    reachable = true
+    const profile = await response.json().catch(() => null)
+    if (profile && typeof profile.version === 'string') version = profile.version
+  } catch {
+    // Reported by the authenticated call below.
+  }
+  try {
+    const me = await apiRequest(connection, 'GET', '/auth/me')
+    const user = me?.user && typeof me.user === 'object' ? me.user : {}
+    const who = typeof user.username === 'string' && user.username
+      ? user.username
+      : typeof user.name === 'string' ? user.name : ''
+    return {
+      ok: true,
+      message: '连接成功：实例版本 v' + (version || '未知') + '，令牌有效' +
+        (who ? '，已认证为 ' + who : '') + '。',
+    }
+  } catch (error) {
+    const detail = String(error instanceof Error ? error.message : error)
+    return {
+      ok: false,
+      message: detail + (reachable
+        ? '（服务器可达' + (version ? '，版本 v' + version : '') + '，问题可能在令牌或 API 路径）'
+        : '（服务器不可达，请检查地址）'),
+    }
+  }
+}
+
+function sendJson(res, status, body) {
+  const payload = JSON.stringify(body)
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'referrer-policy': 'no-referrer',
+  })
+  res.end(payload)
+}
+
+async function readJsonBody(req) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > MAX_JSON_BODY_BYTES) throw new ApiError(413, '请求体过大。')
+    chunks.push(chunk)
+  }
+  if (size === 0) throw new ApiError(400, '缺少请求体。')
+  let parsed
+  try {
+    parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    throw new ApiError(400, '请求体不是合法的 JSON。')
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new ApiError(400, '请求体必须是 JSON 对象。')
+  }
+  return parsed
+}
+
+function methodNotAllowed(res, method) {
+  sendJson(res, 405, { error: 'Method not allowed: ' + method })
+}
+
+export function makeRoute(ctx) {
+  return {
+    kind: 'prefix',
+    path: ROUTE_PREFIX,
+    async handler(req, res) {
+      const method = req.method || 'GET'
+      const url = new URL(req.url || '/', 'http://localhost')
+      const rest = url.pathname.slice(ROUTE_PREFIX.length) || '/'
+      try {
+        if (rest === '/config') {
+          if (method === 'GET') {
+            sendJson(res, 200, viewOf(await readConnection(ctx)))
+            return
+          }
+          if (method === 'POST') {
+            sendJson(res, 200, await saveConnection(ctx, await readJsonBody(req)))
+            return
+          }
+          methodNotAllowed(res, method)
+          return
+        }
+        if (rest === '/test') {
+          if (method !== 'POST') {
+            methodNotAllowed(res, method)
+            return
+          }
+          sendJson(res, 200, await testConnection(ctx))
+          return
+        }
+        if (rest === '/memos') {
+          if (method === 'GET') {
+            sendJson(res, 200, await listMemos(await requireConnection(ctx), url))
+            return
+          }
+          if (method === 'POST') {
+            const connection = await requireConnection(ctx)
+            sendJson(res, 200, await createMemo(connection, await readJsonBody(req)))
+            return
+          }
+          methodNotAllowed(res, method)
+          return
+        }
+        if (rest.startsWith('/memos/') && rest.length > '/memos/'.length) {
+          let id
+          try {
+            id = decodeURIComponent(rest.slice('/memos/'.length))
+          } catch {
+            throw new ApiError(400, '笔记 id 编码无效。')
+          }
+          if (!id || id.includes('/')) throw new ApiError(400, '笔记 id 无效。')
+          if (method === 'GET') {
+            sendJson(res, 200, await getMemo(await requireConnection(ctx), id))
+            return
+          }
+          if (method === 'PATCH') {
+            const connection = await requireConnection(ctx)
+            sendJson(res, 200, await updateMemo(connection, id, await readJsonBody(req)))
+            return
+          }
+          if (method === 'DELETE') {
+            await deleteMemo(await requireConnection(ctx), id)
+            sendJson(res, 200, { ok: true })
+            return
+          }
+          methodNotAllowed(res, method)
+          return
+        }
+        sendJson(res, 404, { error: 'Not found' })
+      } catch (error) {
+        if (error instanceof ApiError) {
+          sendJson(res, error.status, { error: error.message })
+          return
+        }
+        ctx.logger?.warn?.(error)
+        sendJson(res, 500, { error: '内部错误：' + String(error instanceof Error ? error.message : error) })
+      }
+    },
+  }
+}
+
+export function apply(ctx) {
+  ctx.effect(() => ctx.webServer.register(makeRoute(ctx)), 'dsh-memos-panel: routes')
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Memos panel",
+    "description": "Unofficial plugin. Browse, search, create, and edit memos notes. Open Memos from the left sidebar just below Plugins, or use the Memos tab in the right sidebar. Configure the server URL and access token in Settings → Memos. The Host keeps your token and proxies the memos v1 API; tokens live in DSH credentials, with a read-through fallback to the previous dsh-memos plugin's ~/.dsh/dsh-memos.json."
+  }
+}

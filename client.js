@@ -1,0 +1,1064 @@
+window.__ModuleLoader__.load({
+  id: 'dsh-memos-panel',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const { useEffect, useRef, useState, useSyncExternalStore } = React
+
+    const PANEL_ID = 'memos'
+    const SETTINGS_ID = 'memos-panel'
+    const TAB_ID = 'dsh-memos-panel'
+    const TAB_KIND = 'memos-panel'
+    const NS = 'memosPanel'
+    const API_BASE = '/api/dsh-memos-panel'
+    const VIS_OPTIONS = ['PRIVATE', 'PROTECTED', 'PUBLIC', 'SPACE']
+    const VIS_META = {
+      private: { key: 'private', color: 'var(--dsw-alias-label-secondary)' },
+      protected: { key: 'protected', color: 'var(--dsw-alias-state-warn-primary)' },
+      public: { key: 'public', color: 'var(--dsw-alias-state-success-primary)' },
+      space: { key: 'space', color: 'var(--dsw-alias-brand-primary)' },
+    }
+
+    function createRevisionStore() {
+      let version = 0
+      const listeners = new Set()
+      return {
+        getSnapshot: () => version,
+        subscribe: (listener) => {
+          listeners.add(listener)
+          return () => { listeners.delete(listener) }
+        },
+        bump: () => {
+          version += 1
+          for (const listener of listeners) listener()
+        },
+      }
+    }
+
+    const configRevision = createRevisionStore()
+
+    const DICT_ZH = {
+      'title': 'Memos',
+      'guide.title': 'Memos',
+      'guide.description': '浏览、搜索、新建和编辑 memos 笔记',
+      'settings': '设置',
+      'back': '返回',
+      'search': '搜索',
+      'searchPlaceholder': '搜索内容或 #标签',
+      'refresh': '刷新',
+      'new': '新建',
+      'loading': '加载中…',
+      'loadMore': '加载更多',
+      'noMemos': '还没有笔记，点「新建」开始写吧。',
+      'noResults': '没有找到匹配的笔记。',
+      'retry': '重试',
+      'editTitle': '编辑笔记',
+      'newTitle': '新建笔记',
+      'save': '保存',
+      'saving': '保存中…',
+      'saved': '已保存',
+      'deleted': '已删除',
+      'delete': '删除',
+      'deleteConfirm': '确认删除',
+      'cancel': '取消',
+      'content': '内容',
+      'contentPlaceholder': '写点什么…',
+      'emptyMemo': '（空笔记）',
+      'emptyContent': '内容不能为空。',
+      'visibility': '可见性',
+      'visibility.private': '私密',
+      'visibility.protected': '受保护',
+      'visibility.public': '公开',
+      'visibility.space': '空间',
+      'pinned': '置顶',
+      'unsaved': '未保存',
+      'savedHidden': '已保存，但被当前搜索过滤隐藏。',
+      'pinFailed': '已保存，但置顶失败。',
+      'updatedAt': '最近更新',
+      'configTitle': 'memos 连接设置',
+      'serverUrl': '服务器地址',
+      'serverUrlPlaceholder': 'https://memos.example.com',
+      'accessToken': '访问令牌',
+      'tokenKeep': '留空保持不变',
+      'tokenPlaceholder': 'memos_pat_…',
+      'currentToken': '当前令牌：',
+      'configHint': '令牌保存在本机 DSH 凭据库中，由 Host 代为请求 memos；浏览器只拿到掩码。留空访问令牌会保留已保存的令牌。',
+      'tokenHint': '访问令牌在 memos 网页端「设置 → Access Tokens」创建。',
+      'legacyNote': '当前正在使用现有 dsh-memos 插件的凭据；在此保存后会写入本插件的 DSH 凭据记录。',
+      'saveAndTest': '保存并测试',
+      'configTestFailed': '连接失败',
+      'discardConfirm': '放弃未保存的修改？',
+      'notConfigured': '尚未配置 memos 连接。',
+      'notConfiguredHint': '请打开 设置 → Memos，填写服务器地址和访问令牌。',
+    }
+
+    const DICT_EN = {
+      'title': 'Memos',
+      'guide.title': 'Memos',
+      'guide.description': 'Browse, search, create, and edit memos notes',
+      'settings': 'Settings',
+      'back': 'Back',
+      'search': 'Search',
+      'searchPlaceholder': 'Search content or #tag',
+      'refresh': 'Refresh',
+      'new': 'New',
+      'loading': 'Loading…',
+      'loadMore': 'Load more',
+      'noMemos': 'No memos yet. Click New to write one.',
+      'noResults': 'No matching memos.',
+      'retry': 'Retry',
+      'editTitle': 'Edit memo',
+      'newTitle': 'New memo',
+      'save': 'Save',
+      'saving': 'Saving…',
+      'saved': 'Saved',
+      'deleted': 'Deleted',
+      'delete': 'Delete',
+      'deleteConfirm': 'Confirm delete',
+      'cancel': 'Cancel',
+      'content': 'Content',
+      'contentPlaceholder': 'Write something…',
+      'emptyMemo': '(empty memo)',
+      'emptyContent': 'Content cannot be empty.',
+      'visibility': 'Visibility',
+      'visibility.private': 'Private',
+      'visibility.protected': 'Protected',
+      'visibility.public': 'Public',
+      'visibility.space': 'Space',
+      'pinned': 'Pinned',
+      'unsaved': 'Unsaved',
+      'savedHidden': 'Saved, but hidden by the current search filter.',
+      'pinFailed': 'Saved, but pinning failed.',
+      'updatedAt': 'Updated',
+      'configTitle': 'memos connection',
+      'serverUrl': 'Server URL',
+      'serverUrlPlaceholder': 'https://memos.example.com',
+      'accessToken': 'Access token',
+      'tokenKeep': 'Leave blank to keep',
+      'tokenPlaceholder': 'memos_pat_…',
+      'currentToken': 'Current token: ',
+      'configHint': 'The token stays in this machine\'s DSH credential store; the Host calls memos for you and the browser only sees a mask. Leave the token blank to keep the saved one.',
+      'tokenHint': 'Create a token in memos under Settings → Access Tokens.',
+      'legacyNote': 'Currently using the existing dsh-memos plugin credentials; saving here writes this plugin\'s DSH credential record.',
+      'saveAndTest': 'Save and test',
+      'configTestFailed': 'Connection failed',
+      'discardConfirm': 'Discard unsaved changes?',
+      'notConfigured': 'memos is not configured yet.',
+      'notConfiguredHint': 'Open Settings → Memos to enter the server URL and access token.',
+    }
+
+    const STYLES = `
+.dmp-root{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.45;box-sizing:border-box}
+.dmp-root *{box-sizing:border-box}
+.dmp-toolbar{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);flex:0 0 auto}
+.dmp-title-row{display:flex;align-items:center;gap:8px;min-height:28px}
+.dmp-title{margin:0;font-size:14px;font-weight:600;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmp-subtitle{font-size:11.5px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
+.dmp-search-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dmp-input{flex:1 1 120px;min-width:0;height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;outline:none}
+.dmp-input::placeholder{color:var(--dsw-alias-label-secondary)}
+.dmp-input:focus{border-color:var(--dsw-alias-brand-primary);outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.dmp-field .dmp-input{flex:0 0 auto;width:100%}
+.dmp-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;white-space:nowrap}
+.dmp-btn:hover{background:var(--dsw-alias-bg-layer-2)}
+.dmp-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.dmp-btn:disabled{opacity:.55;cursor:default}
+.dmp-btn-primary{background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));border-color:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));color:var(--dsw-alias-label-primary-foreground,var(--dsw-alias-bg-base))}
+.dmp-btn-primary:hover{background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));opacity:.88}
+.dmp-btn-ghost{background:transparent;border-color:transparent}
+.dmp-btn-ghost:hover{background:var(--dsw-alias-bg-layer-2)}
+.dmp-btn-danger{background:transparent;border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}
+.dmp-btn-danger:hover{background:var(--dsw-alias-bg-layer-2)}
+.dmp-notice{margin:8px 12px 0;padding:7px 10px;border:1px solid;border-radius:6px;font-size:12px;background:var(--dsw-alias-bg-layer-1);word-break:break-word;flex:0 0 auto}
+.dmp-notice-success{color:var(--dsw-alias-state-success-primary);border-color:var(--dsw-alias-state-success-primary)}
+.dmp-notice-error{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}
+.dmp-body{flex:1 1 auto;min-height:0;overflow:auto;padding:8px 12px 12px;display:flex;flex-direction:column;gap:6px}
+.dmp-item{display:flex;flex-direction:column;gap:4px;width:100%;padding:8px 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-base);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.dmp-item:hover{background:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-border-l2)}
+.dmp-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.dmp-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary)}
+.dmp-item-date{white-space:nowrap}
+.dmp-badge{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:9px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
+.dmp-badge-pin{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
+.dmp-item-snippet{font-size:13px;color:var(--dsw-alias-label-primary);white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word}
+.dmp-tags{display:flex;flex-wrap:wrap;gap:4px}
+.dmp-tag{font-size:11px;color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-bg-layer-2);border-radius:4px;padding:1px 5px}
+.dmp-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:32px 16px;color:var(--dsw-alias-label-secondary);text-align:center;font-size:12.5px}
+.dmp-error-text{color:var(--dsw-alias-state-error-primary);word-break:break-word}
+.dmp-footer{display:flex;justify-content:center;padding:0 12px 10px;flex:0 0 auto}
+.dmp-field{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dsw-alias-label-primary)}
+.dmp-field-inline{flex-direction:row;align-items:center;gap:8px}
+.dmp-label{font-size:12px;color:var(--dsw-alias-label-secondary)}
+.dmp-textarea{width:100%;min-height:200px;resize:vertical;padding:8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;line-height:1.5;outline:none}
+.dmp-textarea:focus{border-color:var(--dsw-alias-brand-primary);outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.dmp-editor{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px}
+.dmp-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dmp-select{height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;outline:none}
+.dmp-select:focus{border-color:var(--dsw-alias-brand-primary);outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.dmp-check{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}
+.dmp-check input{accent-color:var(--dsw-alias-brand-primary)}
+.dmp-editor-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:2px}
+.dmp-hint{font-size:11.5px;color:var(--dsw-alias-label-secondary);line-height:1.5;word-break:break-word}
+.dmp-vis{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.dmp-vis-select-wrap{position:relative;display:inline-flex;align-items:center}
+.dmp-vis-select-icon{position:absolute;left:8px;display:inline-flex;pointer-events:none}
+.dmp-vis-select{padding-left:30px}
+.dmp-tab-title{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.dmp-tab-title-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmp-page{padding-top:28px;background:var(--dsw-alias-bg-base)}
+html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-top-clearance,0px))}
+.dmp-page .dmp-toolbar{width:100%;max-width:960px;margin:0 auto;padding:0 clamp(24px,4vw,48px) 14px;gap:12px}
+.dmp-page .dmp-title{font-size:20px;line-height:28px;font-weight:500}
+.dmp-page .dmp-body{width:100%;max-width:960px;margin:0 auto;padding:12px clamp(24px,4vw,48px) 48px}
+.dmp-page .dmp-footer{width:100%;max-width:960px;margin:0 auto;padding:0 24px 24px}
+.dmp-page .dmp-notice{width:calc(100% - 48px);max-width:912px;margin:8px auto 0}
+.dmp-settings{display:flex;flex-direction:column;gap:10px;max-width:520px;padding:16px 4px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5}
+.dmp-settings-title{margin:0;font-size:14px;font-weight:600}
+.dmp-settings-note{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.6}
+.dmp-settings-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dmp-settings-feedback{font-size:12px;line-height:1.5;word-break:break-word}
+.dmp-settings-feedback[data-tone='error']{color:var(--dsw-alias-state-error-primary)}
+.dmp-settings-feedback[data-tone='success']{color:var(--dsw-alias-state-success-primary)}
+`
+
+    function errorText(error) {
+      if (error && typeof error.message === 'string') return error.message
+      return String(error)
+    }
+
+    async function request(path, options) {
+      const init = { method: options?.method || 'GET' }
+      if (options?.body !== undefined) {
+        init.headers = { 'Content-Type': 'application/json' }
+        init.body = JSON.stringify(options.body)
+      }
+      let response
+      try {
+        response = await fetch(API_BASE + path, init)
+      } catch (error) {
+        throw new Error('Request failed: ' + errorText(error))
+      }
+      const text = await response.text()
+      let data = null
+      try {
+        data = text ? JSON.parse(text) : null
+      } catch {
+        data = null
+      }
+      if (!response.ok) {
+        const message = (data && (data.error || data.message)) || ('HTTP ' + response.status)
+        const error = new Error(message)
+        error.status = response.status
+        throw error
+      }
+      return data
+    }
+
+    const api = {
+      getConfig: () => request('/config'),
+      setConfig: (body) => request('/config', { method: 'POST', body }),
+      test: () => request('/test', { method: 'POST' }),
+      list: (params) => {
+        const query = new URLSearchParams()
+        if (params.query) query.set('query', params.query)
+        if (params.limit) query.set('limit', String(params.limit))
+        if (params.pageToken) query.set('pageToken', params.pageToken)
+        const suffix = query.toString()
+        return request('/memos' + (suffix ? '?' + suffix : ''))
+      },
+      get: (id) => request('/memos/' + encodeURIComponent(id)),
+      create: (body) => request('/memos', { method: 'POST', body }),
+      update: (id, body) => request('/memos/' + encodeURIComponent(id), { method: 'PATCH', body }),
+      remove: (id) => request('/memos/' + encodeURIComponent(id), { method: 'DELETE' }),
+    }
+
+    function formatDate(value) {
+      if (!value) return ''
+      const date = new Date(value)
+      if (Number.isNaN(date.getTime())) return String(value)
+      const pad = (n) => String(n).padStart(2, '0')
+      return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
+        ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes())
+    }
+
+    function matchesQuery(memo, query) {
+      if (!query) return true
+      if (query.startsWith('#') && query.slice(1).trim()) {
+        const tag = query.slice(1).trim().replace(/^#+/, '')
+        return Array.isArray(memo?.tags) && memo.tags.some((value) => String(value) === tag)
+      }
+      return typeof memo?.content === 'string' && memo.content.includes(query)
+    }
+
+    function visibilityMeta(value) {
+      const key = String(value || 'PRIVATE').toLowerCase()
+      return VIS_META[key] || VIS_META.private
+    }
+
+    function VisibilityIcon(props) {
+      const kind = props && props.kind ? props.kind : 'private'
+      const size = props && typeof props.size === 'number' ? props.size : 14
+      const common = {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      }
+      if (kind === 'protected') {
+        return h('svg', common,
+          h('circle', { cx: '9', cy: '8', r: '3' }),
+          h('path', { d: 'M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5' }),
+          h('circle', { cx: '17', cy: '9', r: '2.2' }),
+          h('path', { d: 'M16 14.2c2.4 0 4.5 1.6 4.5 4.3' })
+        )
+      }
+      if (kind === 'public') {
+        return h('svg', common,
+          h('circle', { cx: '12', cy: '12', r: '8.5' }),
+          h('path', { d: 'M3.5 12h17M12 3.5c2.6 2.4 4 5.2 4 8.5s-1.4 6.1-4 8.5c-2.6-2.4-4-5.2-4-8.5s1.4-6.1 4-8.5z' })
+        )
+      }
+      if (kind === 'space') {
+        return h('svg', common,
+          h('rect', { x: '4', y: '4.5', width: '16', height: '15', rx: '2.5' }),
+          h('circle', { cx: '12', cy: '10', r: '2.2' }),
+          h('path', { d: 'M8.5 16c0-1.8 1.5-3 3.5-3s3.5 1.2 3.5 3' })
+        )
+      }
+      return h('svg', common,
+        h('rect', { x: '5', y: '10', width: '14', height: '10', rx: '2' }),
+        h('path', { d: 'M8 10V7a4 4 0 0 1 8 0v3' })
+      )
+    }
+
+    function VisibilityBadge(props) {
+      const meta = visibilityMeta(props.visibility)
+      const label = props.t('visibility.' + meta.key)
+      return h('span', {
+        className: 'dmp-vis',
+        style: { color: meta.color },
+        title: label,
+        'aria-label': label,
+      },
+        h(VisibilityIcon, { kind: meta.key, size: 14 }),
+        h('span', null, label)
+      )
+    }
+
+    function MemosIcon(props) {
+      const size = props && typeof props.size === 'number' ? props.size : 16
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 512 512',
+        fill: 'currentColor',
+        className: props && props.className ? props.className : undefined,
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      },
+        h('g', { transform: 'translate(3.189 13.356) scale(1.522148 1.409396)' },
+          h('path', {
+            fill: 'currentColor',
+            fillRule: 'evenodd',
+            d: 'M126 35 C142 26 162 27 178 35 C195 44 204 63 204 84 C205 102 197 116 197 130 C199 141 212 150 223 165 C242 187 250 221 248 247 Q247 261 240 264 C233 251 232 238 230 225 C227 196 217 173 202 154 C189 141 184 133 189 116 C194 103 196 89 193 78 C184 89 174 100 160 103 Q156 104 152 100 C145 122 133 145 130 167 C144 185 161 195 177 220 C198 248 207 278 201 300 Q198 310 191 311 C187 286 183 266 173 242 C163 219 145 202 129 188 L128 225 Q128 233 120 237 Q115 240 113 245 C114 261 120 279 125 294 Q126 303 119 297 C111 285 108 273 104 261 C96 278 97 299 104 318 Q106 326 99 323 C82 304 79 278 89 255 C97 243 107 231 119 225 C113 207 114 185 118 166 C125 142 136 119 145 95 Q147 87 139 82 L111 67 C104 78 94 85 88 89 Q84 91 87 85 C93 72 102 57 113 49 Q115 43 120 43 Q124 44 118 51 L115 56 L141 69 C145 58 146 46 151 40 Q156 37 156 45 C156 59 151 76 152 87 Q154 95 164 92 C178 87 188 76 188 69 C184 51 172 40 155 37 Q140 34 126 39 Q119 41 126 35 Z M161 139 C158 149 151 159 149 166 Q147 172 153 169 C160 166 168 160 168 155 Q168 148 164 141 Q162 136 161 139 Z M196 164 C190 179 187 194 183 205 Q182 210 186 216 C198 236 204 257 207 280 Q208 287 213 284 C225 258 216 232 205 212 Q201 206 201 198 C203 184 204 173 202 165 Q200 159 196 164 Z',
+          })
+        )
+      )
+    }
+
+    return {
+      inject: ['slots', 'locale', 'sidebarRightTabs'],
+      apply(ctx) {
+        const t = ctx.locale.bind(NS)
+
+        ctx.effect(() => ctx.locale.register(NS, 'zh', DICT_ZH), 'dsh-memos-panel: locale zh')
+        ctx.effect(() => ctx.locale.register(NS, 'zh-CN', DICT_ZH), 'dsh-memos-panel: locale zh-CN')
+        ctx.effect(() => ctx.locale.register(NS, 'en', DICT_EN), 'dsh-memos-panel: locale en')
+
+        function MemosPanel(props) {
+          const variant = props && props.variant === 'sidebar' ? 'sidebar' : 'main'
+          const rootClass = variant === 'sidebar' ? 'dmp-root' : 'dmp-root dmp-page'
+          const [, bumpLocale] = useState(0)
+          const [view, setView] = useState('loading')
+          const [config, setConfig] = useState(null)
+          const [memos, setMemos] = useState([])
+          const [nextPageToken, setNextPageToken] = useState('')
+          const [listLoading, setListLoading] = useState(false)
+          const [listError, setListError] = useState('')
+          const [queryInput, setQueryInput] = useState('')
+          const [activeQuery, setActiveQuery] = useState('')
+          const [editing, setEditing] = useState(null)
+          const [original, setOriginal] = useState(null)
+          const [editorLoading, setEditorLoading] = useState(false)
+          const [saving, setSaving] = useState(false)
+          const [confirmDelete, setConfirmDelete] = useState(false)
+          const [notice, setNotice] = useState(null)
+          const revision = useSyncExternalStore(configRevision.subscribe, configRevision.getSnapshot)
+          const seenRevision = useRef(revision)
+          const listRequestId = useRef(0)
+          const editorRequestId = useRef(0)
+          const busyRef = useRef(false)
+
+          useEffect(() => ctx.locale.subscribe(() => bumpLocale((value) => value + 1)), [])
+
+          useEffect(() => {
+            let alive = true
+            ;(async () => {
+              try {
+                const next = await api.getConfig()
+                if (!alive) return
+                setConfig(next)
+                if (next?.configured) {
+                  setView('list')
+                  await loadList('', true)
+                } else {
+                  setView('unconfigured')
+                }
+              } catch (error) {
+                if (!alive) return
+                setNotice({ tone: 'error', text: errorText(error) })
+                setView('unconfigured')
+              }
+            })()
+            return () => { alive = false }
+          }, [])
+
+          useEffect(() => {
+            if (revision === seenRevision.current) return
+            seenRevision.current = revision
+            let alive = true
+            ;(async () => {
+              try {
+                const next = await api.getConfig()
+                if (!alive) return
+                setConfig(next)
+                if (next?.configured) {
+                  setView((current) => current === 'unconfigured' ? 'list' : current)
+                  await loadList(activeQuery, true)
+                } else {
+                  setView('unconfigured')
+                }
+              } catch (error) {
+                if (!alive) return
+                setNotice({ tone: 'error', text: errorText(error) })
+              }
+            })()
+            return () => { alive = false }
+          }, [revision])
+
+          async function loadList(query, reset) {
+            listRequestId.current += 1
+            const requestId = listRequestId.current
+            setListLoading(true)
+            setListError('')
+            if (reset) setActiveQuery(query)
+            try {
+              const params = { query, limit: 30 }
+              if (!reset && nextPageToken) params.pageToken = nextPageToken
+              const data = await api.list(params)
+              if (requestId !== listRequestId.current) return
+              const incoming = Array.isArray(data?.memos) ? data.memos : []
+              if (reset) {
+                setMemos(incoming)
+              } else {
+                setMemos((previous) => {
+                  const seen = new Set(previous.map((memo) => memo.id))
+                  return previous.concat(incoming.filter((memo) => !seen.has(memo.id)))
+                })
+              }
+              setNextPageToken(typeof data?.nextPageToken === 'string' ? data.nextPageToken : '')
+            } catch (error) {
+              if (requestId === listRequestId.current) setListError(errorText(error))
+            } finally {
+              if (requestId === listRequestId.current) setListLoading(false)
+            }
+          }
+
+          function submitSearch() {
+            void loadList(queryInput.trim(), true)
+          }
+
+          function refreshList() {
+            void loadList(queryInput.trim(), true)
+          }
+
+          function loadMore() {
+            void loadList(activeQuery, false)
+          }
+
+          function beginBusy() {
+            if (busyRef.current) return false
+            busyRef.current = true
+            setSaving(true)
+            return true
+          }
+
+          function endBusy() {
+            busyRef.current = false
+            setSaving(false)
+          }
+
+          function clearSuccessNotice() {
+            setNotice((current) => current && current.tone === 'success' ? null : current)
+          }
+
+          async function openMemo(id) {
+            const requestId = ++editorRequestId.current
+            setNotice(null)
+            setConfirmDelete(false)
+            setView('edit')
+            setEditorLoading(true)
+            setEditing({ id, content: '', visibility: 'PRIVATE', pinned: false, updatedAt: '' })
+            setOriginal(null)
+            try {
+              const memo = await api.get(id)
+              if (requestId !== editorRequestId.current) return
+              const value = {
+                id: memo.id,
+                content: memo.content || '',
+                visibility: memo.visibility || 'PRIVATE',
+                pinned: memo.pinned === true,
+                updatedAt: memo.updateTime || '',
+              }
+              setEditing(value)
+              setOriginal({ ...value })
+            } catch (error) {
+              if (requestId !== editorRequestId.current) return
+              setEditing(null)
+              setOriginal(null)
+              setView('list')
+              setNotice({ tone: 'error', text: errorText(error) })
+            } finally {
+              if (requestId === editorRequestId.current) setEditorLoading(false)
+            }
+          }
+
+          function newMemo() {
+            editorRequestId.current += 1
+            const value = { id: null, content: '', visibility: 'PRIVATE', pinned: false, updatedAt: '' }
+            setNotice(null)
+            setConfirmDelete(false)
+            setEditorLoading(false)
+            setEditing(value)
+            setOriginal({ ...value })
+            setView('edit')
+          }
+
+          function backToList() {
+            if (busyRef.current) return
+            if (editing && original && (
+              editing.content !== original.content ||
+              editing.visibility !== original.visibility ||
+              editing.pinned !== original.pinned
+            )) {
+              if (typeof window !== 'undefined' && !window.confirm(t('discardConfirm'))) return
+            }
+            editorRequestId.current += 1
+            setNotice(null)
+            setConfirmDelete(false)
+            setEditorLoading(false)
+            setEditing(null)
+            setOriginal(null)
+            setView('list')
+          }
+
+          async function saveEditing() {
+            if (!editing || editorLoading) return
+            if (!editing.content.trim()) {
+              setNotice({ tone: 'error', text: t('emptyContent') })
+              return
+            }
+            if (!beginBusy()) return
+            setNotice(null)
+            try {
+              const payload = {
+                content: editing.content,
+                visibility: editing.visibility,
+                pinned: editing.pinned === true,
+              }
+              const saved = editing.id
+                ? await api.update(editing.id, payload)
+                : await api.create(payload)
+              const value = {
+                id: saved.id,
+                content: saved.content || '',
+                visibility: saved.visibility || 'PRIVATE',
+                pinned: saved.pinned === true,
+                updatedAt: saved.updateTime || '',
+              }
+              setEditing(value)
+              setOriginal({ ...value })
+              setConfirmDelete(false)
+              const hiddenBySearch = activeQuery && !matchesQuery(saved, activeQuery)
+              const noticeText = payload.pinned && !saved.pinned
+                ? t('pinFailed')
+                : hiddenBySearch ? t('savedHidden') : t('saved')
+              setNotice({ tone: 'success', text: noticeText })
+              void loadList(activeQuery, true)
+            } catch (error) {
+              setNotice({ tone: 'error', text: errorText(error) })
+            } finally {
+              endBusy()
+            }
+          }
+
+          async function removeEditing() {
+            if (!editing || !editing.id) return
+            if (!beginBusy()) return
+            setNotice(null)
+            try {
+              await api.remove(editing.id)
+              setMemos((previous) => previous.filter((memo) => memo.id !== editing.id))
+              setEditing(null)
+              setOriginal(null)
+              setConfirmDelete(false)
+              setView('list')
+              setNotice({ tone: 'success', text: t('deleted') })
+              void loadList(activeQuery, true)
+            } catch (error) {
+              setConfirmDelete(false)
+              setNotice({ tone: 'error', text: errorText(error) })
+            } finally {
+              endBusy()
+            }
+          }
+
+          const noticeElement = notice
+            ? h('div', {
+                className: 'dmp-notice dmp-notice-' + notice.tone,
+                role: notice.tone === 'error' ? 'alert' : 'status',
+              }, notice.text)
+            : null
+
+          function center(...children) {
+            return h('div', { className: 'dmp-center' }, ...children)
+          }
+
+          function loadingCenter() {
+            return h('div', { className: 'dmp-center', role: 'status' }, t('loading'))
+          }
+
+          function renderItem(memo) {
+            const tags = Array.isArray(memo.tags) ? memo.tags : []
+            return h('button', {
+              key: memo.id,
+              type: 'button',
+              className: 'dmp-item',
+              onClick: () => openMemo(memo.id),
+            },
+              h('span', { className: 'dmp-item-meta' },
+                h('span', { className: 'dmp-item-date' }, formatDate(memo.createTime || memo.updateTime)),
+                memo.pinned ? h('span', { className: 'dmp-badge dmp-badge-pin' }, t('pinned')) : null,
+                h(VisibilityBadge, { visibility: memo.visibility, t })
+              ),
+              h('span', { className: 'dmp-item-snippet' }, memo.content && memo.content.trim() ? memo.content : t('emptyMemo')),
+              tags.length
+                ? h('span', { className: 'dmp-tags' },
+                    tags.map((tag) => h('span', { key: String(tag), className: 'dmp-tag' }, '#' + String(tag))))
+                : null
+            )
+          }
+
+          function renderList() {
+            const toolbar = h('div', { className: 'dmp-toolbar' },
+              h('div', { className: 'dmp-title-row' },
+                h('h2', { className: 'dmp-title' }, t('title')),
+                config?.serverUrl
+                  ? h('span', { className: 'dmp-subtitle', title: config.serverUrl }, config.serverUrl)
+                  : null,
+                h('button', { className: 'dmp-btn dmp-btn-primary', type: 'button', onClick: newMemo }, t('new'))
+              ),
+              h('div', { className: 'dmp-search-row' },
+                h('input', {
+                  className: 'dmp-input',
+                  value: queryInput,
+                  autoFocus: true,
+                  placeholder: t('searchPlaceholder'),
+                  'aria-label': t('searchPlaceholder'),
+                  onChange: (event) => setQueryInput(event.target.value),
+                  onKeyDown: (event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      submitSearch()
+                    }
+                  },
+                }),
+                h('button', { className: 'dmp-btn', type: 'button', onClick: submitSearch }, t('search')),
+                h('button', {
+                  className: 'dmp-btn',
+                  type: 'button',
+                  onClick: refreshList,
+                  disabled: listLoading,
+                }, t('refresh'))
+              )
+            )
+
+            let body
+            if (listLoading && memos.length === 0) {
+              body = loadingCenter()
+            } else if (listError && memos.length === 0) {
+              body = center(
+                h('span', { className: 'dmp-error-text' }, listError),
+                h('button', { className: 'dmp-btn', type: 'button', onClick: refreshList }, t('retry'))
+              )
+            } else if (memos.length === 0) {
+              body = center(activeQuery ? t('noResults') : t('noMemos'))
+            } else {
+              body = h(React.Fragment, null, ...memos.map(renderItem))
+            }
+
+            return h('div', { className: rootClass },
+              toolbar,
+              noticeElement,
+              listError && memos.length > 0
+                ? h('div', { className: 'dmp-notice dmp-notice-error', role: 'alert' }, listError)
+                : null,
+              h('div', { className: 'dmp-body' }, body),
+              nextPageToken
+                ? h('div', { className: 'dmp-footer' },
+                    h('button', {
+                      className: 'dmp-btn',
+                      type: 'button',
+                      onClick: loadMore,
+                      disabled: listLoading,
+                    }, listLoading ? t('loading') : t('loadMore')))
+                : null
+            )
+          }
+
+          function renderEditor() {
+            const dirty = Boolean(editing && original && (
+              editing.content !== original.content ||
+              editing.visibility !== original.visibility ||
+              editing.pinned !== original.pinned
+            ))
+            const visMeta = visibilityMeta(editing?.visibility)
+            const toolbar = h('div', { className: 'dmp-toolbar' },
+              h('div', { className: 'dmp-title-row' },
+                h('button', {
+                  className: 'dmp-btn dmp-btn-ghost',
+                  type: 'button',
+                  onClick: backToList,
+                  disabled: saving,
+                }, t('back')),
+                h('h2', { className: 'dmp-title' }, editing?.id ? t('editTitle') : t('newTitle')),
+                dirty ? h('span', { className: 'dmp-badge' }, t('unsaved')) : null,
+                h('button', {
+                  className: 'dmp-btn dmp-btn-primary',
+                  type: 'button',
+                  onClick: saveEditing,
+                  disabled: saving || editorLoading || !editing,
+                }, saving ? t('saving') : t('save'))
+              )
+            )
+
+            let body
+            if (editorLoading) {
+              body = loadingCenter()
+            } else if (!editing) {
+              body = center(
+                h('button', { className: 'dmp-btn', type: 'button', onClick: backToList }, t('back'))
+              )
+            } else {
+              body = h('div', { className: 'dmp-editor' },
+                h('label', { className: 'dmp-field' },
+                  h('span', { className: 'dmp-label' }, t('content')),
+                  h('textarea', {
+                    className: 'dmp-textarea',
+                    value: editing.content,
+                    rows: 12,
+                    autoFocus: true,
+                    disabled: saving,
+                    placeholder: t('contentPlaceholder'),
+                    onChange: (event) => {
+                      setEditing({ ...editing, content: event.target.value })
+                      setConfirmDelete(false)
+                      clearSuccessNotice()
+                    },
+                  })
+                ),
+                h('div', { className: 'dmp-row' },
+                  h('label', { className: 'dmp-field dmp-field-inline' },
+                    h('span', { className: 'dmp-label' }, t('visibility')),
+                    h('span', { className: 'dmp-vis-select-wrap' },
+                      h('span', {
+                        className: 'dmp-vis-select-icon',
+                        style: { color: visMeta.color },
+                      }, h(VisibilityIcon, { kind: visMeta.key, size: 16 })),
+                      h('select', {
+                        className: 'dmp-select dmp-vis-select',
+                        value: editing.visibility,
+                        disabled: saving,
+                        onChange: (event) => {
+                          setEditing({ ...editing, visibility: event.target.value })
+                          setConfirmDelete(false)
+                          clearSuccessNotice()
+                        },
+                      }, VIS_OPTIONS.filter((value) =>
+                        value !== 'SPACE' || editing.visibility === 'SPACE'
+                      ).map((value) =>
+                        h('option', { key: value, value }, t('visibility.' + value.toLowerCase()))))
+                    )
+                  ),
+                  h('label', { className: 'dmp-check' },
+                    h('input', {
+                      type: 'checkbox',
+                      checked: editing.pinned === true,
+                      disabled: saving,
+                      onChange: (event) => {
+                        setEditing({ ...editing, pinned: event.target.checked })
+                        setConfirmDelete(false)
+                        clearSuccessNotice()
+                      },
+                    }),
+                    h('span', null, t('pinned'))
+                  )
+                ),
+                h('div', { className: 'dmp-editor-foot' },
+                  editing.id
+                    ? confirmDelete
+                      ? h(React.Fragment, null,
+                          h('button', {
+                            className: 'dmp-btn dmp-btn-danger',
+                            type: 'button',
+                            onClick: removeEditing,
+                            disabled: saving,
+                          }, t('deleteConfirm')),
+                          h('button', {
+                            className: 'dmp-btn',
+                            type: 'button',
+                            onClick: () => setConfirmDelete(false),
+                            disabled: saving,
+                          }, t('cancel'))
+                        )
+                      : h('button', {
+                          className: 'dmp-btn dmp-btn-danger',
+                          type: 'button',
+                          onClick: () => setConfirmDelete(true),
+                          disabled: saving,
+                        }, t('delete'))
+                    : h('span', null),
+                  editing.id && editing.updatedAt
+                    ? h('span', { className: 'dmp-hint' }, t('updatedAt') + ' ' + formatDate(editing.updatedAt))
+                    : null
+                )
+              )
+            }
+
+            return h('div', { className: rootClass },
+              toolbar,
+              noticeElement,
+              body
+            )
+          }
+
+          function renderUnconfigured() {
+            return h('div', { className: rootClass },
+              h('div', { className: 'dmp-toolbar' },
+                h('div', { className: 'dmp-title-row' },
+                  h('h2', { className: 'dmp-title' }, t('title'))
+                )
+              ),
+              noticeElement,
+              h('div', { className: 'dmp-body' },
+                center(
+                  h('span', null, t('notConfigured')),
+                  h('span', { className: 'dmp-hint' }, t('notConfiguredHint'))
+                )
+              )
+            )
+          }
+
+          let current
+          if (view === 'loading') {
+            current = h('div', { className: rootClass }, loadingCenter())
+          } else if (view === 'unconfigured') {
+            current = renderUnconfigured()
+          } else if (view === 'edit') {
+            current = renderEditor()
+          } else {
+            current = renderList()
+          }
+
+          return h(React.Fragment, null,
+            h('style', { key: 'style' }, STYLES),
+            current
+          )
+        }
+
+        function MemosSidePanel() {
+          return h(MemosPanel, { variant: 'sidebar' })
+        }
+
+        function MemosTabTitle() {
+          return h('span', { className: 'dmp-tab-title' },
+            h(MemosIcon, { size: 16 }),
+            h('span', { className: 'dmp-tab-title-label' }, t('title'))
+          )
+        }
+
+        function MemosSettings() {
+          const [, bumpLocale] = useState(0)
+          const [config, setConfig] = useState(null)
+          const [serverUrl, setServerUrl] = useState('')
+          const [accessToken, setAccessToken] = useState('')
+          const [busy, setBusy] = useState(false)
+          const [feedback, setFeedback] = useState(null)
+          const busyRef = useRef(false)
+
+          useEffect(() => ctx.locale.subscribe(() => bumpLocale((value) => value + 1)), [])
+
+          useEffect(() => {
+            let alive = true
+            ;(async () => {
+              try {
+                const next = await api.getConfig()
+                if (!alive) return
+                setConfig(next)
+                setServerUrl(next?.serverUrl || '')
+              } catch (error) {
+                if (!alive) return
+                setFeedback({ tone: 'error', text: errorText(error) })
+              }
+            })()
+            return () => { alive = false }
+          }, [])
+
+          async function save() {
+            if (busyRef.current) return
+            busyRef.current = true
+            setBusy(true)
+            setFeedback(null)
+            try {
+              const next = await api.setConfig({ serverUrl, accessToken })
+              setConfig(next)
+              setAccessToken('')
+              configRevision.bump()
+              const result = await api.test()
+              if (result && result.ok) {
+                setFeedback({ tone: 'success', text: result.message || t('saved') })
+              } else {
+                setFeedback({ tone: 'error', text: (result && result.message) || t('configTestFailed') })
+              }
+            } catch (error) {
+              setFeedback({ tone: 'error', text: errorText(error) })
+            } finally {
+              busyRef.current = false
+              setBusy(false)
+            }
+          }
+
+          return h(React.Fragment, null,
+            h('style', { key: 'style' }, STYLES),
+            h('div', { className: 'dmp-settings' },
+              h('p', { className: 'dmp-settings-title' }, t('configTitle')),
+              h('div', { className: 'dmp-settings-note' }, t('configHint')),
+              h('label', { className: 'dmp-field' },
+                h('span', { className: 'dmp-label' }, t('serverUrl')),
+                h('input', {
+                  className: 'dmp-input',
+                  type: 'url',
+                  value: serverUrl,
+                  placeholder: t('serverUrlPlaceholder'),
+                  autoComplete: 'off',
+                  disabled: busy,
+                  onChange: (event) => setServerUrl(event.target.value),
+                })
+              ),
+              h('label', { className: 'dmp-field' },
+                h('span', { className: 'dmp-label' }, t('accessToken')),
+                h('input', {
+                  className: 'dmp-input',
+                  type: 'password',
+                  value: accessToken,
+                  placeholder: config?.masked ? t('tokenKeep') : t('tokenPlaceholder'),
+                  autoComplete: 'off',
+                  disabled: busy,
+                  onChange: (event) => setAccessToken(event.target.value),
+                })
+              ),
+              config?.masked
+                ? h('div', { className: 'dmp-hint' }, t('currentToken') + config.masked)
+                : null,
+              config?.source === 'dsh-memos'
+                ? h('div', { className: 'dmp-hint' }, t('legacyNote'))
+                : null,
+              h('div', { className: 'dmp-hint' }, t('tokenHint')),
+              h('div', { className: 'dmp-settings-actions' },
+                h('button', {
+                  className: 'dmp-btn dmp-btn-primary',
+                  type: 'button',
+                  onClick: save,
+                  disabled: busy,
+                }, busy ? t('saving') : t('saveAndTest'))
+              ),
+              feedback
+                ? h('div', {
+                    className: 'dmp-settings-feedback',
+                    'data-tone': feedback.tone,
+                    role: feedback.tone === 'error' ? 'alert' : 'status',
+                  }, feedback.text)
+                : null
+            )
+          )
+        }
+
+        ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main',
+          key: PANEL_ID,
+        }, MemosPanel)), 'dsh-memos-panel: main panel')
+
+        ctx.effect(() => ctx.sidebarRightTabs.register({
+          id: TAB_ID,
+          kind: TAB_KIND,
+          priority: 'extension',
+          keepMounted: true,
+          title: () => t('title'),
+          guide: [{
+            id: 'memos',
+            order: 1,
+            title: () => t('guide.title'),
+            description: () => t('guide.description'),
+            icon: MemosIcon,
+          }],
+        }), 'dsh-memos-panel: right sidebar tab type')
+
+        ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
+          name: 'sidebar.right.pane.tab',
+          key: TAB_ID,
+        }, MemosSidePanel)), 'dsh-memos-panel: right sidebar tab body')
+
+        ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({
+          name: 'sidebar.right.pane.tab.title',
+          key: TAB_ID,
+        }, MemosTabTitle)), 'dsh-memos-panel: right sidebar tab title')
+
+        ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+          name: 'sidebar.panellist',
+          id: PANEL_ID,
+          order: 0.5,
+          label: () => t('title'),
+        }, MemosIcon)), 'dsh-memos-panel: sidebar entry')
+
+        ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
+          name: 'settings.section',
+          id: SETTINGS_ID,
+          order: 301,
+          label: () => t('title'),
+        }, MemosSettings)), 'dsh-memos-panel: settings section')
+
+        ctx.effect(() => ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
+          name: 'settings.section.icon',
+          id: SETTINGS_ID,
+          order: 301,
+        }, MemosIcon)), 'dsh-memos-panel: settings icon')
+      },
+    }
+  },
+})
