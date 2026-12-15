@@ -79,6 +79,7 @@ window.__ModuleLoader__.load({
       'pinFailed': '已保存，但置顶失败。',
       'expand': '展开全文',
       'collapse': '收起',
+      'dismiss': '关闭提示',
       'updatedAt': '最近更新',
       'configTitle': 'memos 连接设置',
       'serverUrl': '服务器地址',
@@ -139,6 +140,7 @@ window.__ModuleLoader__.load({
       'pinFailed': 'Saved, but pinning failed.',
       'expand': 'Show all',
       'collapse': 'Show less',
+      'dismiss': 'Dismiss',
       'updatedAt': 'Updated',
       'configTitle': 'memos connection',
       'serverUrl': 'Server URL',
@@ -179,7 +181,11 @@ window.__ModuleLoader__.load({
 .dmp-btn-ghost:hover{background:var(--dsw-alias-bg-layer-2)}
 .dmp-btn-danger{background:transparent;border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}
 .dmp-btn-danger:hover{background:var(--dsw-alias-bg-layer-2)}
-.dmp-notice{margin:8px 12px 0;padding:7px 10px;border:1px solid;border-radius:6px;font-size:12px;background:var(--dsw-alias-bg-layer-1);word-break:break-word;flex:0 0 auto}
+.dmp-notice{display:flex;align-items:flex-start;gap:8px;margin:8px 12px 0;padding:7px 10px;border:1px solid;border-radius:6px;font-size:12px;background:var(--dsw-alias-bg-layer-1);word-break:break-word;flex:0 0 auto}
+.dmp-notice-text{flex:1 1 auto;min-width:0}
+.dmp-notice-close{flex:0 0 auto;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;font-size:15px;line-height:1;cursor:pointer;opacity:.7}
+.dmp-notice-close:hover{opacity:1;background:var(--dsw-alias-bg-layer-2)}
+.dmp-notice-close:focus-visible{outline:2px solid currentColor;outline-offset:1px}
 .dmp-notice-success{color:var(--dsw-alias-state-success-primary);border-color:var(--dsw-alias-state-success-primary)}
 .dmp-notice-error{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}
 .dmp-body{flex:1 1 auto;min-height:0;overflow:auto;padding:8px 12px 12px;display:flex;flex-direction:column;gap:8px}
@@ -776,6 +782,27 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
           const [editorTab, setEditorTab] = useState('write')
           const [notice, setNotice] = useState(null)
           const [expandedId, setExpandedId] = useState(null)
+          const noticeNonce = useRef(0)
+
+          /**
+           * Show a transient notice. Success notices clear themselves; errors
+           * stay until the user acts, because they describe a failed action.
+           * @param next - the notice to show, or null to clear.
+           */
+          function showNotice(next) {
+            noticeNonce.current += 1
+            setNotice(next)
+          }
+
+          // A success notice is a receipt, not a state: retire it on its own.
+          useEffect(() => {
+            if (notice === null || notice.tone !== 'success') return
+            const nonce = noticeNonce.current
+            const timer = setTimeout(() => {
+              if (nonce === noticeNonce.current) setNotice(null)
+            }, 3000)
+            return () => clearTimeout(timer)
+          }, [notice])
           const revision = useSyncExternalStore(configRevision.subscribe, configRevision.getSnapshot)
           const seenRevision = useRef(revision)
           const listRequestId = useRef(0)
@@ -882,7 +909,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
           }
 
           function clearSuccessNotice() {
-            setNotice((current) => current && current.tone === 'success' ? null : current)
+            if (notice !== null && notice.tone === 'success') showNotice(null)
           }
 
           async function openMemo(id) {
@@ -980,7 +1007,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
               const noticeText = payload.pinned && !saved.pinned
                 ? t('pinFailed')
                 : hiddenBySearch ? t('savedHidden') : t('saved')
-              setNotice({ tone: 'success', text: noticeText })
+              showNotice({ tone: 'success', text: noticeText })
               void loadList(activeQuery, true)
             } catch (error) {
               setNotice({ tone: 'error', text: errorText(error) })
@@ -1000,7 +1027,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
               setOriginal(null)
               setConfirmDelete(false)
               setView('list')
-              setNotice({ tone: 'success', text: t('deleted') })
+              showNotice({ tone: 'success', text: t('deleted') })
               void loadList(activeQuery, true)
             } catch (error) {
               setConfirmDelete(false)
@@ -1014,7 +1041,16 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
             ? h('div', {
                 className: 'dmp-notice dmp-notice-' + notice.tone,
                 role: notice.tone === 'error' ? 'alert' : 'status',
-              }, notice.text)
+              },
+                h('span', { className: 'dmp-notice-text' }, notice.text),
+                h('button', {
+                  type: 'button',
+                  className: 'dmp-notice-close',
+                  'aria-label': t('dismiss'),
+                  title: t('dismiss'),
+                  onClick: () => showNotice(null),
+                }, '×')
+              )
             : null
 
           function center(...children) {
