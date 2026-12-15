@@ -66,5 +66,5 @@
 Memos，不表示 Memos 官方出品或背书。Memos 的名称和标识相关权利归其权利人
 所有；公开发布时请遵循官方品牌指南并保留本说明。
 
-「公开」和「受保护」可见性使用的 earth、users 图标取自 lucide
-（https://lucide.dev，ISC 许可），原始路径未作修改。
+「公开」「受保护」可见性和置顶标记使用的 earth、users、bookmark 图标取自
+lucide（https://lucide.dev，ISC 许可），原始路径未作修改。
