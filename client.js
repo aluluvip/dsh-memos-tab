@@ -172,7 +172,9 @@ window.__ModuleLoader__.load({
 .dmp-search-field:focus-within{border-color:var(--dsw-alias-state-business-primary)}
 .dmp-search-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;line-height:0;color:var(--dsw-alias-label-tertiary);pointer-events:none}
 .dmp-input{flex:1 1 120px;min-width:0;height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;outline:none}
-.dmp-search-field .dmp-input{flex:1 1 auto;height:28px;width:0;padding:0;border:0;border-radius:0;background:transparent}
+/* The input keeps its own line box; a 2px top nudge puts the CJK placeholder's
+   optical centre level with the glyph, which flex centring alone leaves high. */
+.dmp-search-field .dmp-input{flex:1 1 auto;height:28px;width:0;padding:2px 0 0;border:0;border-radius:0;background:transparent}
 .dmp-search-field .dmp-input:focus{outline:none;border-color:transparent}
 .dmp-input::placeholder{color:var(--dsw-alias-label-tertiary);opacity:1}
 /* Focus is a border-colour change only: no thick outer ring on the searching field. */
