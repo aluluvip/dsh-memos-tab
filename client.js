@@ -309,6 +309,8 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-vis{display:inline-flex;align-items:center;justify-content:center;line-height:0}
 .dmp-corner{position:absolute;top:8px;right:10px;display:inline-flex;align-items:center;gap:6px;line-height:0;cursor:default}
 .dmp-pin-btn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.dmp-pin-btn-active{color:var(--dsw-alias-state-business-primary)}
+.dmp-pin-btn-active:hover{color:var(--dsw-alias-state-business-primary)}
 .dmp-pin-btn:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .dmp-pin-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .dmp-pin-btn:disabled{opacity:.55;cursor:default}
@@ -1586,7 +1588,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                 memo.pinned
                   ? h('button', {
                       type: 'button',
-                      className: 'dmp-pin-btn',
+                      className: 'dmp-pin-btn dmp-pin-btn-active',
                       title: t('unpin'),
                       'aria-label': t('unpin'),
                       disabled: saving,
