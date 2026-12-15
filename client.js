@@ -715,8 +715,12 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
             key,
             className: 'dmp-md-file',
             href: src,
-            download: filename || undefined,
             title: filename || name,
+            onClick: (event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              void downloadAttachment(src, filename || name)
+            },
           },
             h('span', { className: 'dmp-md-file-icon' }, h(FileIcon, { size: 14 })),
             h('span', { className: 'dmp-md-file-name' }, filename || name),
@@ -1025,6 +1029,29 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
       if (n < 1024) return n + ' B'
       if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB'
       return (n / (1024 * 1024)).toFixed(1) + ' MB'
+    }
+
+    /**
+     * Download an attachment via fetch + blob. DSH intercepts plain <a href>
+     * clicks and hands relative paths to its document previewer, which shows a
+     * "file not found" page. A blob URL avoids that interception entirely.
+     */
+    async function downloadAttachment(src, filename) {
+      try {
+        const response = await fetch(src)
+        if (!response.ok) throw new Error('HTTP ' + response.status)
+        const blob = await response.blob()
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = filename || 'attachment'
+        document.body.appendChild(a)
+        a.click()
+        a.remove()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      } catch (error) {
+        window.alert('下载附件失败：' + (error instanceof Error ? error.message : String(error)))
+      }
     }
 
     return {
