@@ -215,10 +215,13 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-item .dmp-md-h1,.dmp-item .dmp-md-h2{font-size:14px}
 .dmp-item .dmp-md-pre pre{max-height:none}
 .dmp-item .dmp-md-img{max-height:240px;object-fit:contain}
-.dmp-tags{display:flex;flex-wrap:wrap;gap:5px}
+.dmp-tags{display:flex;flex-wrap:wrap;gap:6px}
 /* Pill badges, like the host's own chips: full radius, hairline brand border,
-   brand ink, and no fill so they read as labels rather than buttons. */
-.dmp-tag{display:inline-flex;align-items:center;height:19px;padding:0 8px;border:1px solid var(--dsw-alias-brand-primary);border-radius:999px;background:transparent;color:var(--dsw-alias-brand-primary);font-size:11.5px;line-height:1;white-space:nowrap}
+   brand ink, and no fill so they read as labels rather than buttons.
+   Heights, radii, and font sizes stay whole pixels and the border is counted
+   inside the height: a 19px pill gives a 9.5px corner, which leaves the curve
+   and the 1px stroke straddling device pixels and the edge looks frayed. */
+.dmp-tag{display:inline-flex;align-items:center;box-sizing:border-box;height:20px;padding:0 9px;border:1px solid var(--dsw-alias-brand-primary);border-radius:10px;background:transparent;color:var(--dsw-alias-brand-primary);font-size:11px;line-height:18px;white-space:nowrap}
 .dmp-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:32px 16px;color:var(--dsw-alias-label-secondary);text-align:center;font-size:12.5px}
 .dmp-error-text{color:var(--dsw-alias-state-error-primary);word-break:break-word}
 .dmp-footer{display:flex;justify-content:center;padding:0 12px 10px;flex:0 0 auto}
