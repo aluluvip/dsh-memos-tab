@@ -258,7 +258,8 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-field-inline{flex-direction:row;align-items:center;gap:8px}
 .dmp-label{font-size:12px;color:var(--dsw-alias-label-secondary)}
 .dmp-textarea{width:100%;min-height:200px;resize:vertical;padding:8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;line-height:1.5;outline:none}
-.dmp-textarea:focus{border-color:var(--dsw-alias-brand-primary);outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+/* Focus matches the search field: border colour only, no outer ring. */
+.dmp-textarea:focus{border-color:var(--dsw-alias-state-business-primary);outline:none}
 .dmp-editor{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px}
 .dmp-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .dmp-select{height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;outline:none}
