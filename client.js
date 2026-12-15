@@ -63,6 +63,9 @@ window.__ModuleLoader__.load({
       'cancel': '取消',
       'content': '内容',
       'contentPlaceholder': '写点什么…',
+      'write': '编写',
+      'preview': '预览',
+      'markdownHint': '支持 Markdown：标题、列表、代码块、引用、链接。',
       'emptyMemo': '（空笔记）',
       'emptyContent': '内容不能为空。',
       'visibility': '可见性',
@@ -118,6 +121,9 @@ window.__ModuleLoader__.load({
       'cancel': 'Cancel',
       'content': 'Content',
       'contentPlaceholder': 'Write something…',
+      'write': 'Write',
+      'preview': 'Preview',
+      'markdownHint': 'Markdown supported: headings, lists, code blocks, quotes, links.',
       'emptyMemo': '(empty memo)',
       'emptyContent': 'Content cannot be empty.',
       'visibility': 'Visibility',
@@ -205,6 +211,40 @@ window.__ModuleLoader__.load({
 .dmp-vis-select{padding-left:30px}
 .dmp-tab-title{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .dmp-tab-title-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmp-md{font-size:13px;line-height:1.6;color:var(--dsw-alias-label-primary);word-break:break-word}
+.dmp-md-clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.dmp-md-clamp .dmp-md-heading{font-size:13px;margin:0;font-weight:600}
+.dmp-md-clamp .dmp-md-pre pre{max-height:64px}
+.dmp-md>:first-child{margin-top:0}
+.dmp-md>:last-child{margin-bottom:0}
+.dmp-md-p{margin:0 0 8px}
+.dmp-md-heading{margin:14px 0 6px;font-weight:600;line-height:1.35}
+.dmp-md-h1{font-size:18px}
+.dmp-md-h2{font-size:16px}
+.dmp-md-h3{font-size:14.5px}
+.dmp-md-h4,.dmp-md-h5,.dmp-md-h6{font-size:13.5px}
+.dmp-md-list{margin:0 0 8px;padding-left:20px}
+.dmp-md-list li{margin:2px 0}
+.dmp-md-quote{margin:0 0 8px;padding:2px 0 2px 10px;border-left:3px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary)}
+.dmp-md-hr{border:none;border-top:1px solid var(--dsw-alias-border-l1);margin:12px 0}
+.dmp-md-pre{margin:0 0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);overflow:hidden}
+.dmp-md-lang{padding:4px 10px;font-size:11px;color:var(--dsw-alias-label-secondary);border-bottom:1px solid var(--dsw-alias-border-l1);font-family:var(--ds-font-family-code,monospace)}
+.dmp-md-pre pre{margin:0;padding:10px;overflow:auto;background:transparent}
+.dmp-md-pre code{font-family:var(--ds-font-family-code,monospace);font-size:calc(12px + var(--dsh-code-font-delta,0px));line-height:1.55;white-space:pre}
+.dmp-md code{font-family:var(--ds-font-family-code,monospace);font-size:calc(12px + var(--dsh-code-font-delta,0px));padding:1px 4px;border-radius:4px;background:var(--dsw-alias-bg-layer-2)}
+.dmp-md pre code{padding:0;background:transparent}
+.dmp-md a{color:var(--dsw-alias-brand-primary);text-decoration:none}
+.dmp-md a:hover{text-decoration:underline}
+.dmp-md strong{font-weight:600}
+.dmp-md-empty{color:var(--dsw-alias-label-secondary)}
+.dmp-preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dmp-tabs{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.dmp-tab{height:26px;padding:0 10px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;cursor:pointer}
+.dmp-tab:hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}
+.dmp-tab:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.dmp-tab-on{background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary);font-weight:600}
+.dmp-tabs-hint{margin-left:auto;text-align:right}
+.dmp-preview{width:100%;min-height:200px;max-height:60vh;overflow:auto;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-base)}
 .dmp-page{padding-top:28px;background:var(--dsw-alias-bg-base)}
 html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-top-clearance,0px))}
 .dmp-page .dmp-toolbar{width:100%;max-width:960px;margin:0 auto;padding:0 clamp(24px,4vw,48px) 14px;gap:12px}
@@ -293,6 +333,183 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
     function visibilityMeta(value) {
       const key = String(value || 'PRIVATE').toLowerCase()
       return VIS_META[key] || VIS_META.private
+    }
+
+    const INLINE_PATTERN = /`([^`\n]+)`|\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|_([^_\n]+)_|~~([^~\n]+)~~|\[([^\]\n]+)\]\((https?:\/\/[^)\s]+|mailto:[^)\s]+)\)|(https?:\/\/[^\s<>()[\]`]+)/g
+
+    /** Inline markdown (code, bold, italic, strike, links) as React nodes. */
+    function renderInline(text, keyBase) {
+      const nodes = []
+      const source = String(text || '')
+      let last = 0
+      let index = 0
+      INLINE_PATTERN.lastIndex = 0
+      let match = INLINE_PATTERN.exec(source)
+      while (match !== null) {
+        if (match.index > last) nodes.push(source.slice(last, match.index))
+        const key = keyBase + '-i' + index
+        index += 1
+        if (match[1] !== undefined) nodes.push(h('code', { key }, match[1]))
+        else if (match[2] !== undefined) nodes.push(h('strong', { key }, match[2]))
+        else if (match[3] !== undefined) nodes.push(h('strong', { key }, match[3]))
+        else if (match[4] !== undefined) nodes.push(h('em', { key }, match[4]))
+        else if (match[5] !== undefined) nodes.push(h('em', { key }, match[5]))
+        else if (match[6] !== undefined) nodes.push(h('del', { key }, match[6]))
+        else if (match[7] !== undefined && match[8] !== undefined) {
+          nodes.push(h('a', { key, href: match[8], target: '_blank', rel: 'noreferrer noopener' }, match[7]))
+        } else if (match[9] !== undefined) {
+          nodes.push(h('a', { key, href: match[9], target: '_blank', rel: 'noreferrer noopener' }, match[9]))
+        }
+        last = match.index + match[0].length
+        match = INLINE_PATTERN.exec(source)
+      }
+      if (last < source.length) nodes.push(source.slice(last))
+      return nodes
+    }
+
+    const LIST_ITEM_PATTERN = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/
+    const FENCE_PATTERN = /^(```|~~~)\s*([\w+#.-]*)\s*$/
+
+    /** Split a memo body into block-level markdown pieces. */
+    function parseMarkdownBlocks(source) {
+      const lines = String(source || '').replace(/\r\n?/g, '\n').split('\n')
+      const blocks = []
+      let index = 0
+      while (index < lines.length) {
+        const line = lines[index]
+        const fence = FENCE_PATTERN.exec(line)
+        if (fence !== null) {
+          const marker = fence[1]
+          const close = new RegExp('^' + marker + '\\s*$')
+          index += 1
+          const code = []
+          while (index < lines.length && close.test(lines[index]) === false) {
+            code.push(lines[index])
+            index += 1
+          }
+          if (index < lines.length) index += 1
+          blocks.push({ type: 'code', lang: fence[2] || '', text: code.join('\n') })
+          continue
+        }
+        if (line.trim() === '') {
+          index += 1
+          continue
+        }
+        const heading = /^(#{1,6})\s+(.*)$/.exec(line)
+        if (heading !== null) {
+          blocks.push({ type: 'heading', level: heading[1].length, text: heading[2] })
+          index += 1
+          continue
+        }
+        if (/^\s*(?:-\s*){3,}$/.test(line) || /^\s*(?:\*\s*){3,}$/.test(line) || /^\s*(?:_\s*){3,}$/.test(line)) {
+          blocks.push({ type: 'hr' })
+          index += 1
+          continue
+        }
+        if (/^\s*>/.test(line)) {
+          const quoted = []
+          while (index < lines.length && /^\s*>/.test(lines[index])) {
+            quoted.push(lines[index].replace(/^\s*>\s?/, ''))
+            index += 1
+          }
+          blocks.push({ type: 'quote', items: parseMarkdownBlocks(quoted.join('\n')) })
+          continue
+        }
+        if (LIST_ITEM_PATTERN.test(line)) {
+          const ordered = /^\s*\d+[.)]\s+/.test(line)
+          const items = []
+          while (index < lines.length) {
+            const item = LIST_ITEM_PATTERN.exec(lines[index])
+            if (item === null) break
+            let text = item[3]
+            index += 1
+            while (
+              index < lines.length &&
+              lines[index].trim() !== '' &&
+              /^\s{2,}/.test(lines[index]) &&
+              LIST_ITEM_PATTERN.test(lines[index]) === false
+            ) {
+              text += '\n' + lines[index].trim()
+              index += 1
+            }
+            items.push(text)
+          }
+          blocks.push({ type: 'list', ordered, items })
+          continue
+        }
+        const paragraph = []
+        while (index < lines.length) {
+          const current = lines[index]
+          if (current.trim() === '') break
+          if (FENCE_PATTERN.test(current)) break
+          if (/^(#{1,6})\s+/.test(current)) break
+          if (/^\s*>/.test(current)) break
+          if (LIST_ITEM_PATTERN.test(current)) break
+          paragraph.push(current)
+          index += 1
+        }
+        if (paragraph.length === 0) {
+          paragraph.push(line)
+          index += 1
+        }
+        blocks.push({ type: 'paragraph', text: paragraph.join('\n') })
+      }
+      return blocks
+    }
+
+    /** Render one block list to React nodes. */
+    function renderBlocks(blocks, keyBase) {
+      return blocks.map((block, index) => {
+        const key = keyBase + '-b' + index
+        if (block.type === 'code') {
+          return h('div', { key, className: 'dmp-md-pre' },
+            block.lang ? h('div', { className: 'dmp-md-lang' }, block.lang) : null,
+            h('pre', null, h('code', null, block.text))
+          )
+        }
+        if (block.type === 'heading') {
+          const level = Math.min(6, Math.max(1, block.level))
+          return h('h' + level, { key, className: 'dmp-md-heading dmp-md-h' + level },
+            ...renderInline(block.text, key))
+        }
+        if (block.type === 'hr') return h('hr', { key, className: 'dmp-md-hr' })
+        if (block.type === 'quote') {
+          return h('blockquote', { key, className: 'dmp-md-quote' }, ...renderBlocks(block.items, key))
+        }
+        if (block.type === 'list') {
+          const tag = block.ordered ? 'ol' : 'ul'
+          return h(tag, { key, className: 'dmp-md-list' },
+            block.items.map((item, itemIndex) => h('li', { key: key + '-l' + itemIndex },
+              ...renderInline(item, key + '-l' + itemIndex))))
+        }
+        return h('p', { key, className: 'dmp-md-p' }, ...renderInline(block.text, key))
+      })
+    }
+
+    /** One memo body rendered as markdown. */
+    function MarkdownBody(props) {
+      const text = String(props.text || '')
+      if (text.trim() === '') {
+        return h('div', { className: 'dmp-md dmp-md-empty' + (props.clamp ? ' dmp-md-clamp' : '') },
+          props.placeholder || '')
+      }
+      return h('div', { className: 'dmp-md' + (props.clamp ? ' dmp-md-clamp' : '') },
+        ...renderBlocks(parseMarkdownBlocks(text), props.keyBase || 'md'))
+    }
+
+    /** One-line plain-text summary of markdown content for list rows. */
+    function summaryText(source) {
+      return String(source || '')
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/`([^`\n]*)`/g, '$1')
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+        .replace(/^\s*>\s?/gm, '')
+        .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, '')
+        .replace(/[*_~]{1,3}([^*_~\n]+)[*_~]{1,3}/g, '$1')
+        .replace(/\s+/g, ' ')
+        .trim()
     }
 
     function VisibilityIcon(props) {
@@ -398,6 +615,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
           const [editorLoading, setEditorLoading] = useState(false)
           const [saving, setSaving] = useState(false)
           const [confirmDelete, setConfirmDelete] = useState(false)
+          const [editorTab, setEditorTab] = useState('write')
           const [notice, setNotice] = useState(null)
           const revision = useSyncExternalStore(configRevision.subscribe, configRevision.getSnapshot)
           const seenRevision = useRef(revision)
@@ -512,6 +730,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
             const requestId = ++editorRequestId.current
             setNotice(null)
             setConfirmDelete(false)
+            setEditorTab('preview')
             setView('edit')
             setEditorLoading(true)
             setEditing({ id, content: '', visibility: 'PRIVATE', pinned: false, updatedAt: '' })
@@ -544,6 +763,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
             const value = { id: null, content: '', visibility: 'PRIVATE', pinned: false, updatedAt: '' }
             setNotice(null)
             setConfirmDelete(false)
+            setEditorTab('write')
             setEditorLoading(false)
             setEditing(value)
             setOriginal({ ...value })
@@ -657,7 +877,9 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                 memo.pinned ? h('span', { className: 'dmp-badge dmp-badge-pin' }, t('pinned')) : null,
                 h(VisibilityBadge, { visibility: memo.visibility, t })
               ),
-              h('span', { className: 'dmp-item-snippet' }, memo.content && memo.content.trim() ? memo.content : t('emptyMemo')),
+              h('span', { className: 'dmp-item-snippet' },
+                memo.content && memo.content.trim() ? summaryText(memo.content) : t('emptyMemo')
+              ),
               tags.length
                 ? h('span', { className: 'dmp-tags' },
                     tags.map((tag) => h('span', { key: String(tag), className: 'dmp-tag' }, '#' + String(tag))))
@@ -767,21 +989,46 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
               )
             } else {
               body = h('div', { className: 'dmp-editor' },
+                h('div', { className: 'dmp-tabs', role: 'tablist' },
+                  h('button', {
+                    className: 'dmp-tab' + (editorTab === 'write' ? ' dmp-tab-on' : ''),
+                    type: 'button',
+                    role: 'tab',
+                    'aria-selected': editorTab === 'write',
+                    onClick: () => setEditorTab('write'),
+                  }, t('write')),
+                  h('button', {
+                    className: 'dmp-tab' + (editorTab === 'preview' ? ' dmp-tab-on' : ''),
+                    type: 'button',
+                    role: 'tab',
+                    'aria-selected': editorTab === 'preview',
+                    onClick: () => setEditorTab('preview'),
+                  }, t('preview')),
+                  h('span', { className: 'dmp-hint dmp-tabs-hint' }, t('markdownHint'))
+                ),
                 h('label', { className: 'dmp-field' },
                   h('span', { className: 'dmp-label' }, t('content')),
-                  h('textarea', {
-                    className: 'dmp-textarea',
-                    value: editing.content,
-                    rows: 12,
-                    autoFocus: true,
-                    disabled: saving,
-                    placeholder: t('contentPlaceholder'),
-                    onChange: (event) => {
-                      setEditing({ ...editing, content: event.target.value })
-                      setConfirmDelete(false)
-                      clearSuccessNotice()
-                    },
-                  })
+                  editorTab === 'write'
+                    ? h('textarea', {
+                        className: 'dmp-textarea',
+                        value: editing.content,
+                        rows: 14,
+                        autoFocus: true,
+                        disabled: saving,
+                        placeholder: t('contentPlaceholder'),
+                        onChange: (event) => {
+                          setEditing({ ...editing, content: event.target.value })
+                          setConfirmDelete(false)
+                          clearSuccessNotice()
+                        },
+                      })
+                    : h('div', { className: 'dmp-preview', role: 'tabpanel' },
+                        h(MarkdownBody, {
+                          text: editing.content,
+                          keyBase: 'preview-' + (editing.id || 'new'),
+                          placeholder: t('emptyMemo'),
+                        })
+                      )
                 ),
                 h('div', { className: 'dmp-row' },
                   h('label', { className: 'dmp-field dmp-field-inline' },
