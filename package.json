@@ -1,13 +1,13 @@
 {
   "name": "dsh-memos-panel",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "description": "Browse, search, create, and edit memos notes in a DSH sidebar panel, with a Settings entry for the connection.",
   "type": "module",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg",
+    "./icon": "./assets/icon-180.png",
     "./package.json": "./package.json"
   },
   "files": [
@@ -15,12 +15,11 @@
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
-    "icon.svg",
     "LICENSE",
     "README.md",
     "assets/*"
   ],
-  "icon": "./icon.svg",
+  "icon": "./assets/icon-180.png",
   "engines": {
     "dsh": "^0.3.0-rc.1"
   },
