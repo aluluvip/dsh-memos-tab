@@ -65,3 +65,6 @@
 （https://usememos.com/brand，`mark-small.svg`），仅用于标识本插件对接的是
 Memos，不表示 Memos 官方出品或背书。Memos 的名称和标识相关权利归其权利人
 所有；公开发布时请遵循官方品牌指南并保留本说明。
+
+「公开」可见性使用的地球图标取自 lucide（https://lucide.dev，ISC 许可），
+原始路径未作修改。
