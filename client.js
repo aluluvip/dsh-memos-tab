@@ -720,10 +720,11 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
       }
       if (kind === 'protected') {
         return h('svg', common,
-          h('circle', { cx: '9', cy: '8', r: '3' }),
-          h('path', { d: 'M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5' }),
-          h('circle', { cx: '17', cy: '9', r: '2.2' }),
-          h('path', { d: 'M16 14.2c2.4 0 4.5 1.6 4.5 4.3' })
+          // lucide "users" (ISC), used verbatim for the protected glyph.
+          h('path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }),
+          h('path', { d: 'M16 3.128a4 4 0 0 1 0 7.744' }),
+          h('path', { d: 'M22 21v-2a4 4 0 0 0-3-3.87' }),
+          h('circle', { cx: '9', cy: '7', r: '4' })
         )
       }
       if (kind === 'public') {
