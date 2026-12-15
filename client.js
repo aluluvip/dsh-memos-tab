@@ -179,8 +179,12 @@ window.__ModuleLoader__.load({
 .dmp-notice-success{color:var(--dsw-alias-state-success-primary);border-color:var(--dsw-alias-state-success-primary)}
 .dmp-notice-error{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}
 .dmp-body{flex:1 1 auto;min-height:0;overflow:auto;padding:8px 12px 12px;display:flex;flex-direction:column;gap:8px}
-.dmp-item{display:flex;flex-direction:column;gap:5px;width:100%;padding:9px 11px;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;background:color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-bg-base));color:inherit;font:inherit;text-align:left;cursor:pointer}
-.dmp-item:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 16%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l4)}
+/* The tint is mixed from the theme's own ink so it works on any theme; light
+   mode needs less of it, since a white base shows the same mix as heavier. */
+.dmp-item{display:flex;flex-direction:column;gap:5px;width:100%;padding:9px 11px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:color-mix(in srgb, var(--dsw-alias-label-primary) 6%, var(--dsw-alias-bg-base));color:inherit;font:inherit;text-align:left;cursor:pointer}
+.dmp-item:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 11%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l3)}
+body[data-ds-dark-theme] .dmp-item{background:color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l3)}
+body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 16%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l4)}
 .dmp-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .dmp-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary)}
 .dmp-item-date{white-space:nowrap}
