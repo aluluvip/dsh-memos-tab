@@ -98,6 +98,7 @@ window.__ModuleLoader__.load({
       'openInMap': '在高德地图中查看',
       'openLinkedMemo': '打开引用的笔记',
       'reference': '引用',
+      'referenced': '被引用',
       'emptyMemo': '（空笔记）',
       'emptyContent': '内容不能为空。',
       'visibility': '可见性',
@@ -168,6 +169,7 @@ window.__ModuleLoader__.load({
       'openInMap': 'Open in Amap',
       'openLinkedMemo': 'Open the linked memo',
       'reference': 'Reference',
+      'referenced': 'Referenced by',
       'emptyMemo': '(empty memo)',
       'emptyContent': 'Content cannot be empty.',
       'visibility': 'Visibility',
@@ -1159,6 +1161,26 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
       )
     }
 
+    /** lucide "corner-up-left" (ISC), for incoming references (被引用). */
+    function RepliedIcon(props) {
+      const size = props && typeof props.size === 'number' ? props.size : 13
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      },
+        h('polyline', { points: '9 14 4 9 9 4' }),
+        h('path', { d: 'M20 20v-7a4 4 0 0 0-4-4H4' })
+      )
+    }
+
     /** lucide "map-pin" (ISC), the location glyph memos uses. */
     function MapPinIcon(props) {
       const size = props && typeof props.size === 'number' ? props.size : 14
@@ -1689,13 +1711,15 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                     h(AttachmentStrip, { attachments, text: memo.content, keyBase: 'item-att-' + memo.id })
                   )
                 ),
-                // Linked memos: a "引用" chip per REFERENCE relation. The whole
-                // chip is a button that opens the referenced memo in the editor.
+                // Linked memos: one chip per REFERENCE relation. "引用" means
+                // this memo links to the other; "被引用" means the other links
+                // here. The whole chip opens the counterpart memo.
                 Array.isArray(memo.references) && memo.references.length
                   ? h('div', { className: 'dmp-refs' },
-                      memo.references.map((ref) =>
-                        h('button', {
-                          key: 'ref-' + memo.id + '-' + ref.name,
+                      memo.references.map((ref) => {
+                        const incoming = ref.direction === 'incoming'
+                        return h('button', {
+                          key: 'ref-' + memo.id + '-' + (incoming ? 'in-' : 'out-') + ref.name,
                           type: 'button',
                           className: 'dmp-ref',
                           title: t('openLinkedMemo'),
@@ -1706,11 +1730,11 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                             if (ref.name) void openMemo(ref.name)
                           },
                         },
-                          h(LinkIcon, { size: 13 }),
+                          incoming ? h(RepliedIcon, { size: 13 }) : h(LinkIcon, { size: 13 }),
                           h('span', { className: 'dmp-ref-title' }, ref.title || ref.name),
-                          h('span', { className: 'dmp-ref-label' }, t('reference'))
+                          h('span', { className: 'dmp-ref-label' }, incoming ? t('referenced') : t('reference'))
                         )
-                      )
+                      })
                     )
                   : null,
                 memo.location?.placeholder

@@ -68,14 +68,22 @@ function memoId(memo) {
 
 function mapMemo(memo) {
   const attachments = Array.isArray(memo?.attachments) ? memo.attachments : []
-  // Linked memos ("参考/链接备忘录"): keep the referenced memo name so the
-  // client can render a jump link. Title is filled in by listMemos().
+  // Linked memos ("链接备忘录"). A REFERENCE relation appears on both sides:
+  // when this memo is the source it is an outgoing "引用"; when this memo is
+  // the target it is an incoming "被引用". Point at the *other* memo in both
+  // cases so the client always shows the counterpart and a jump link.
+  const selfName = typeof memo?.name === 'string' ? memo.name : ''
   const references = (Array.isArray(memo?.relations) ? memo.relations : [])
-    .filter((relation) => relation?.type === 'REFERENCE' && typeof relation?.relatedMemo?.name === 'string')
-    .map((relation) => ({
-      name: memoId(relation.relatedMemo.name),
-      title: typeof relation.relatedMemo.snippet === 'string' ? relation.relatedMemo.snippet : '',
-    }))
+    .filter((relation) => relation?.type === 'REFERENCE' && typeof relation?.memo?.name === 'string' && typeof relation?.relatedMemo?.name === 'string')
+    .map((relation) => {
+      const outgoing = relation.memo.name === selfName
+      const other = outgoing ? relation.relatedMemo : relation.memo
+      return {
+        name: memoId(other.name),
+        title: typeof other.snippet === 'string' ? other.snippet : '',
+        direction: outgoing ? 'outgoing' : 'incoming',
+      }
+    })
   const location = memo?.location && typeof memo.location === 'object'
     ? {
         placeholder: typeof memo.location.placeholder === 'string' ? memo.location.placeholder : '',
