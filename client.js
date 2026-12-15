@@ -167,7 +167,7 @@ window.__ModuleLoader__.load({
 .dmp-title{margin:0;font-size:14px;font-weight:600;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmp-search-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .dmp-search-field{position:relative;display:flex;align-items:center;flex:1 1 120px;min-width:0}
-.dmp-search-icon{position:absolute;left:9px;display:inline-flex;align-items:center;color:var(--dsw-alias-label-tertiary);pointer-events:none}
+.dmp-search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;line-height:0;color:var(--dsw-alias-label-tertiary);pointer-events:none}
 .dmp-input{flex:1 1 120px;min-width:0;height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;outline:none}
 .dmp-search-field .dmp-input{flex:1 1 auto;padding-left:30px}
 .dmp-input::placeholder{color:var(--dsw-alias-label-tertiary);opacity:1}
