@@ -12,11 +12,13 @@ window.__ModuleLoader__.load({
     const NS = 'memosPanel'
     const API_BASE = '/api/dsh-memos-panel'
     const VIS_OPTIONS = ['PRIVATE', 'PROTECTED', 'PUBLIC', 'SPACE']
+    // One neutral ink for every visibility, so the card's top-right marker
+    // reads as a quiet status glyph rather than a coloured badge.
     const VIS_META = {
       private: { key: 'private', color: 'var(--dsw-alias-label-secondary)' },
-      protected: { key: 'protected', color: 'var(--dsw-alias-state-warn-primary)' },
-      public: { key: 'public', color: 'var(--dsw-alias-state-success-primary)' },
-      space: { key: 'space', color: 'var(--dsw-alias-state-business-primary)' },
+      protected: { key: 'protected', color: 'var(--dsw-alias-label-secondary)' },
+      public: { key: 'public', color: 'var(--dsw-alias-label-secondary)' },
+      space: { key: 'space', color: 'var(--dsw-alias-label-secondary)' },
     }
 
     function createRevisionStore() {
@@ -190,7 +192,7 @@ window.__ModuleLoader__.load({
 /* Match the host's own file cards (deliverables / changed files): a soft grey
    raised surface about rgb(244,244,244) on a near-white page. Dark mode needs
    the light-ink mix instead, since the host greys there are much darker. */
-.dmp-item{display:flex;flex-direction:column;gap:6px;width:100%;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:color-mix(in srgb, var(--dsw-alias-label-primary) 4.5%, var(--dsw-alias-bg-base));color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
+.dmp-item{position:relative;display:flex;flex-direction:column;gap:6px;width:100%;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:color-mix(in srgb, var(--dsw-alias-label-primary) 4.5%, var(--dsw-alias-bg-base));color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
 .dmp-item:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 9%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l3)}
 body[data-ds-dark-theme] .dmp-item{background:color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l3)}
 body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 16%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l4)}
@@ -241,7 +243,8 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-check input{accent-color:var(--dsw-alias-brand-primary)}
 .dmp-editor-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:2px}
 .dmp-hint{font-size:11.5px;color:var(--dsw-alias-label-secondary);line-height:1.5;word-break:break-word}
-.dmp-vis{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.dmp-vis{display:inline-flex;align-items:center;justify-content:center;line-height:0}
+.dmp-vis-corner{position:absolute;top:9px;right:10px;display:inline-flex;line-height:0;cursor:pointer}
 .dmp-vis-select-wrap{position:relative;display:inline-flex;align-items:center}
 .dmp-vis-select-icon{position:absolute;left:8px;display:inline-flex;pointer-events:none}
 .dmp-vis-select{padding-left:30px}
@@ -757,9 +760,9 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
         style: { color: meta.color },
         title: label,
         'aria-label': label,
+        role: 'img',
       },
-        h(VisibilityIcon, { kind: meta.key, size: 14 }),
-        h('span', null, label)
+        h(VisibilityIcon, { kind: meta.key, size: 14 })
       )
     }
 
@@ -1151,6 +1154,10 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                   }
                 },
               },
+                // The visibility glyph rides the card's top-right corner; it is
+                // inside the open action, so it needs no separate click target.
+                h('span', { className: 'dmp-vis-corner' },
+                  h(VisibilityBadge, { visibility: memo.visibility, t })),
                 h('span', { className: 'dmp-item-meta' },
                   h('span', { className: 'dmp-item-date' }, formatDate(memo.createTime || memo.updateTime)),
                   memo.pinned
@@ -1158,8 +1165,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                         h(PinIcon, { size: 12 }),
                         h('span', null, t('pinned'))
                       )
-                    : null,
-                  h(VisibilityBadge, { visibility: memo.visibility, t })
+                    : null
                 ),
                 // Tags sit directly under the date line, above the content.
                 tags.length
