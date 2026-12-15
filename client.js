@@ -176,10 +176,10 @@ window.__ModuleLoader__.load({
 .dmp-btn-primary:hover{background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));opacity:.88}
 /* The new-note action is the panel's one focal control, so it takes the theme's
    blue instead of the ink-coloured generic primary: brand-primary is near-black
-   in light mode and would not read as an action. label-on-color is the theme's
-   on-surface ink (white in both modes), which keeps the glyph and label white
-   over blue as requested rather than flipping to dark ink in dark mode. */
-.dmp-btn-new{background:var(--dsw-alias-state-business-primary);border-color:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-label-on-color);font-weight:600}
+   in light mode and would not read as an action. label-primary-foreground is
+   white over blue in light mode and dark ink over blue in dark mode, which
+   reads better on the lighter dark-mode blue than white did. */
+.dmp-btn-new{background:var(--dsw-alias-state-business-primary);border-color:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-label-primary-foreground);font-weight:600}
 .dmp-btn-new:hover{background:color-mix(in srgb, var(--dsw-alias-state-business-primary) 88%, var(--dsw-alias-label-primary));border-color:color-mix(in srgb, var(--dsw-alias-state-business-primary) 88%, var(--dsw-alias-label-primary));opacity:1}
 .dmp-btn-icon{gap:5px}
 .dmp-btn-back{background:transparent;border-color:transparent;color:var(--dsw-alias-link);padding-left:6px}
