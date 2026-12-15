@@ -77,6 +77,8 @@ window.__ModuleLoader__.load({
       'unsaved': '未保存',
       'savedHidden': '已保存，但被当前搜索过滤隐藏。',
       'pinFailed': '已保存，但置顶失败。',
+      'expand': '展开全文',
+      'collapse': '收起',
       'updatedAt': '最近更新',
       'configTitle': 'memos 连接设置',
       'serverUrl': '服务器地址',
@@ -135,6 +137,8 @@ window.__ModuleLoader__.load({
       'unsaved': 'Unsaved',
       'savedHidden': 'Saved, but hidden by the current search filter.',
       'pinFailed': 'Saved, but pinning failed.',
+      'expand': 'Show all',
+      'collapse': 'Show less',
       'updatedAt': 'Updated',
       'configTitle': 'memos connection',
       'serverUrl': 'Server URL',
@@ -191,7 +195,20 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-item-date{white-space:nowrap}
 .dmp-badge{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:9px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .dmp-badge-pin{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
-.dmp-item-snippet{font-size:13px;color:var(--dsw-alias-label-primary);white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word}
+.dmp-item-main{display:flex;flex-direction:column;gap:5px;min-width:0;cursor:pointer;outline:none}
+.dmp-item-main:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;border-radius:6px}
+.dmp-item-body{display:block;min-width:0}
+.dmp-clamp{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dmp-clamp-body{overflow:hidden;min-width:0}
+.dmp-item-expanded .dmp-clamp-body{overflow:visible}
+.dmp-clamp-toggle{align-self:flex-start;height:24px;padding:0 8px;margin-top:2px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:transparent;color:var(--dsw-alias-brand-primary);font:inherit;font-size:12px;cursor:pointer}
+.dmp-clamp-toggle:hover{background:var(--dsw-alias-bg-layer-2)}
+.dmp-clamp-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.dmp-item .dmp-md{font-size:13px}
+.dmp-item .dmp-md-heading{font-size:13.5px;margin:8px 0 4px}
+.dmp-item .dmp-md-h1,.dmp-item .dmp-md-h2{font-size:14px}
+.dmp-item .dmp-md-pre pre{max-height:none}
+.dmp-item .dmp-md-img{max-height:240px;object-fit:contain}
 .dmp-tags{display:flex;flex-wrap:wrap;gap:4px}
 .dmp-tag{font-size:11px;color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-bg-layer-2);border-radius:4px;padding:1px 5px}
 .dmp-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:32px 16px;color:var(--dsw-alias-label-secondary);text-align:center;font-size:12.5px}
@@ -591,19 +608,64 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
         ...renderBlocks(parseMarkdownBlocks(text), props.keyBase || 'md'))
     }
 
-    /** One-line plain-text summary of markdown content for list rows. */
-    function summaryText(source) {
-      return String(source || '')
-        .replace(/```[\s\S]*?```/g, ' ')
-        .replace(/`([^`\n]*)`/g, '$1')
-        .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-        .replace(/^\s{0,3}#{1,6}\s+/gm, '')
-        .replace(/^\s*>\s?/gm, '')
-        .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, '')
-        .replace(/[*_~]{1,3}([^*_~\n]+)[*_~]{1,3}/g, '$1')
-        .replace(/\s+/g, ' ')
-        .trim()
+    /** How tall a collapsed memo block may grow before it clips. */
+    const CLAMP_HEIGHT = 180
+
+    /**
+     * A memo body that renders in its authored Markdown layout and clips past
+     * a fixed height, with a toggle to reveal the rest.
+     *
+     * Kept outside list rows so the whole card stays clickable: the toggle
+     * handles its own click and stops propagation.
+     * @param props.text - memo body in Markdown.
+     * @param props.keyBase - React key prefix for the rendered blocks.
+     * @param props.attachmentCount - image attachments shown after the text.
+     * @param props.onToggleOpen - called when this block starts expanding, so
+     *   the list can close any other expanded row.
+     * @param props.expanded - whether this block is currently expanded.
+     * @param props.expandLabel - label while collapsed.
+     * @param props.collapseLabel - label while expanded.
+     */
+    function ClampedMarkdown(props) {
+      const bodyRef = useRef(null)
+      const [overflowing, setOverflowing] = useState(false)
+
+      // Measure after every content change: the toggle only appears when the
+      // rendered body actually exceeds the collapsed height.
+      useEffect(() => {
+        const node = bodyRef.current
+        if (node === null) return
+        const measure = () => {
+          setOverflowing(node.scrollHeight > CLAMP_HEIGHT + 4)
+        }
+        measure()
+        if (typeof ResizeObserver === 'undefined') return
+        const observer = new ResizeObserver(measure)
+        observer.observe(node)
+        return () => observer.disconnect()
+      }, [props.text, props.attachmentCount])
+
+      const showToggle = overflowing || props.expanded
+      // The body clips to a fixed height; the toggle is a sibling control the
+      // caller renders, so neither nests inside the row's open action.
+      return h('div', { className: 'dmp-clamp' },
+        h('div', {
+          ref: bodyRef,
+          className: 'dmp-clamp-body',
+          style: props.expanded ? undefined : { maxHeight: CLAMP_HEIGHT + 'px' },
+        }, props.children),
+        showToggle
+          ? h('button', {
+              type: 'button',
+              className: 'dmp-clamp-toggle',
+              'aria-expanded': props.expanded === true,
+              onClick: (event) => {
+                event.stopPropagation()
+                props.onToggleOpen?.(!props.expanded)
+              },
+            }, props.expanded ? props.collapseLabel : props.expandLabel)
+          : null
+      )
     }
 
     function VisibilityIcon(props) {
@@ -711,6 +773,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
           const [confirmDelete, setConfirmDelete] = useState(false)
           const [editorTab, setEditorTab] = useState('write')
           const [notice, setNotice] = useState(null)
+          const [expandedId, setExpandedId] = useState(null)
           const revision = useSyncExternalStore(configRevision.subscribe, configRevision.getSnapshot)
           const seenRevision = useRef(revision)
           const listRequestId = useRef(0)
@@ -962,19 +1025,50 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
 
           function renderItem(memo) {
             const tags = Array.isArray(memo.tags) ? memo.tags : []
-            return h('button', {
+            const attachments = Array.isArray(memo.attachments) ? memo.attachments : []
+            return h('div', {
               key: memo.id,
-              type: 'button',
-              className: 'dmp-item',
-              onClick: () => openMemo(memo.id),
+              className: 'dmp-item' + (expandedId === memo.id ? ' dmp-item-expanded' : ''),
             },
-              h('span', { className: 'dmp-item-meta' },
-                h('span', { className: 'dmp-item-date' }, formatDate(memo.createTime || memo.updateTime)),
-                memo.pinned ? h('span', { className: 'dmp-badge dmp-badge-pin' }, t('pinned')) : null,
-                h(VisibilityBadge, { visibility: memo.visibility, t })
-              ),
-              h('span', { className: 'dmp-item-snippet' },
-                memo.content && memo.content.trim() ? summaryText(memo.content) : t('emptyMemo')
+              // The open action sits on this inner region, so the expand
+              // toggle below can be a real nested-free sibling control.
+              h('div', {
+                className: 'dmp-item-main',
+                role: 'button',
+                tabIndex: 0,
+                onClick: () => openMemo(memo.id),
+                onKeyDown: (event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    openMemo(memo.id)
+                  }
+                },
+              },
+                h('span', { className: 'dmp-item-meta' },
+                  h('span', { className: 'dmp-item-date' }, formatDate(memo.createTime || memo.updateTime)),
+                  memo.pinned ? h('span', { className: 'dmp-badge dmp-badge-pin' }, t('pinned')) : null,
+                  h(VisibilityBadge, { visibility: memo.visibility, t })
+                ),
+                h('span', { className: 'dmp-item-body' },
+                  h(ClampedMarkdown, {
+                    text: memo.content,
+                    attachmentCount: attachments.length,
+                    keyBase: 'item-' + memo.id,
+                    expanded: expandedId === memo.id,
+                    onToggleOpen: (next) => setExpandedId(next ? memo.id : null),
+                    expandLabel: t('expand'),
+                    collapseLabel: t('collapse'),
+                  },
+                    memo.content && memo.content.trim()
+                      ? h(MarkdownBody, {
+                          text: memo.content,
+                          keyBase: 'item-' + memo.id,
+                          placeholder: t('emptyMemo'),
+                        })
+                      : h('span', { className: 'dmp-md dmp-md-empty' }, t('emptyMemo')),
+                    h(AttachmentStrip, { attachments, keyBase: 'item-att-' + memo.id })
+                  )
+                )
               ),
               tags.length
                 ? h('span', { className: 'dmp-tags' },
