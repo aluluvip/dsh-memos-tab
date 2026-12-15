@@ -296,6 +296,10 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-md-quote{margin:0 0 8px;padding:2px 0 2px 10px;border-left:3px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary)}
 .dmp-md-hr{border:none;border-top:1px solid var(--dsw-alias-border-l1);margin:12px 0}
 .dmp-md-pre{margin:0 0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);overflow:hidden}
+/* Light theme: code blocks use a soft off-white greenish tint (#fafbf8).
+   Dark mode keeps the host's layer colour via a scoped override below. */
+.dmp-md-pre{background:oklch(98.65% 0.0041 121.56)}
+body[data-ds-dark-theme] .dmp-md-pre{background:var(--dsw-alias-bg-layer-1)}
 .dmp-md-lang{padding:4px 10px;font-size:11px;color:var(--dsw-alias-label-secondary);border-bottom:1px solid var(--dsw-alias-border-l1);font-family:var(--ds-font-family-code,monospace)}
 .dmp-md-pre pre{margin:0;padding:10px;overflow:auto;background:transparent}
 .dmp-md-pre code{font-family:var(--ds-font-family-code,monospace);font-size:calc(12px + var(--dsh-code-font-delta,0px));line-height:1.55;white-space:pre}
