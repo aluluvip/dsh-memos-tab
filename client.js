@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
       private: { key: 'private', color: 'var(--dsw-alias-label-secondary)' },
       protected: { key: 'protected', color: 'var(--dsw-alias-state-warn-primary)' },
       public: { key: 'public', color: 'var(--dsw-alias-state-success-primary)' },
-      space: { key: 'space', color: 'var(--dsw-alias-brand-primary)' },
+      space: { key: 'space', color: 'var(--dsw-alias-state-business-primary)' },
     }
 
     function createRevisionStore() {
@@ -207,7 +207,7 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-clamp{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dmp-clamp-body{overflow:hidden;min-width:0}
 .dmp-item-expanded .dmp-clamp-body{overflow:visible}
-.dmp-clamp-toggle{align-self:center;height:24px;padding:0 10px;margin-top:4px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:transparent;color:var(--dsw-alias-brand-primary);font:inherit;font-size:12px;cursor:pointer}
+.dmp-clamp-toggle{align-self:center;height:24px;padding:0 10px;margin-top:4px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:transparent;color:var(--dsw-alias-link);font:inherit;font-size:12px;cursor:pointer}
 .dmp-clamp-toggle:hover{background:var(--dsw-alias-bg-layer-2)}
 .dmp-clamp-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .dmp-item .dmp-md{font-size:13px}
@@ -216,11 +216,14 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-item .dmp-md-pre pre{max-height:none}
 .dmp-item .dmp-md-img{max-height:240px;object-fit:contain}
 .dmp-tags{display:flex;flex-wrap:wrap;gap:6px}
-/* Capsule tags matching the memos web app: a settled tinted fill with the
-   brand ink, no stroke. Every value is a whole pixel and the radius equals half
-   the height, so the curve lands on device pixels instead of straddling them —
-   a hairline border on a fractional-height pill is what looked frayed. */
-.dmp-tag{display:inline-flex;align-items:center;box-sizing:border-box;height:20px;padding:0 10px;border:0;border-radius:10px;background:color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);color:var(--dsw-alias-brand-primary);font-size:11px;line-height:20px;white-space:nowrap}
+/* Capsule tags matching the memos web app: blue ink on a blue tint, no stroke.
+   The brand-primary token is near-black in light mode and near-white in dark
+   mode (it is the product ink, not an accent), so the accent uses the theme's
+   link blue, which stays blue in both modes.
+   Every value is a whole pixel and the radius equals half the height, so the
+   curve lands on device pixels instead of straddling them: a hairline border
+   on a fractional-height pill is what looked frayed. */
+.dmp-tag{display:inline-flex;align-items:center;box-sizing:border-box;height:20px;padding:0 10px;border:0;border-radius:10px;background:color-mix(in srgb, var(--dsw-alias-link) 8%, transparent);color:var(--dsw-alias-link);font-size:11px;line-height:20px;white-space:nowrap}
 .dmp-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:32px 16px;color:var(--dsw-alias-label-secondary);text-align:center;font-size:12.5px}
 .dmp-error-text{color:var(--dsw-alias-state-error-primary);word-break:break-word}
 .dmp-footer{display:flex;justify-content:center;padding:0 12px 10px;flex:0 0 auto}
@@ -265,14 +268,14 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-md-pre code{font-family:var(--ds-font-family-code,monospace);font-size:calc(12px + var(--dsh-code-font-delta,0px));line-height:1.55;white-space:pre}
 .dmp-md code{font-family:var(--ds-font-family-code,monospace);font-size:calc(12px + var(--dsh-code-font-delta,0px));padding:1px 4px;border-radius:4px;background:var(--dsw-alias-bg-layer-2)}
 .dmp-md pre code{padding:0;background:transparent}
-.dmp-md a{color:var(--dsw-alias-brand-primary);text-decoration:none}
+.dmp-md a{color:var(--dsw-alias-link);text-decoration:none}
 .dmp-md a:hover{text-decoration:underline}
 .dmp-md strong{font-weight:600}
 .dmp-md-empty{color:var(--dsw-alias-label-secondary)}
 .dmp-md-img-wrap{display:block;margin:8px 0}
 .dmp-md-img{display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
 .dmp-md-img-fallback{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:8px 10px;border:1px dashed var(--dsw-alias-border-l2);border-radius:8px;font-size:12px;color:var(--dsw-alias-label-secondary);word-break:break-all}
-.dmp-md-img-fallback a{color:var(--dsw-alias-brand-primary)}
+.dmp-md-img-fallback a{color:var(--dsw-alias-link)}
 .dmp-md-imgs{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .dmp-md-imgs .dmp-md-img-wrap{margin:0}
 .dmp-preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
