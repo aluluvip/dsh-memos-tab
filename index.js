@@ -333,7 +333,8 @@ async function listSpaces(connection) {
       title: typeof space?.title === 'string' ? space.title : '',
       description: typeof space?.description === 'string' ? space.description : '',
       iconName,
-      iconNodes: Array.isArray(icons[iconName]) ? icons[iconName] : [],
+      // Fall back to the book icon when memos reports an unknown icon name.
+      iconNodes: Array.isArray(icons[iconName]) ? icons[iconName] : (icons['book-open'] || []),
     }
   })
 }
