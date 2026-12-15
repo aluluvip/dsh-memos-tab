@@ -204,7 +204,8 @@ function listOptions(url) {
   return {
     pageSize: limit,
     pageToken: url.searchParams.get('pageToken') || '',
-    orderBy: 'create_time desc',
+    // Pinned notes first, then newest: matches the web app's ordering.
+    orderBy: 'pinned desc, create_time desc',
     filter,
   }
 }

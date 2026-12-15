@@ -381,6 +381,23 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
       return typeof memo?.content === 'string' && memo.content.includes(query)
     }
 
+    /**
+     * Order rows the way the list request does: pinned first, then newest.
+     * The local re-order keeps a freshly unpinned row from lingering above
+     * pinned notes until the next server refresh arrives.
+     * @param items - memo rows.
+     * @returns a new array in display order.
+     */
+    function sortMemos(items) {
+      return [...items].sort((a, b) => {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1
+        const left = String(a.createTime || '')
+        const right = String(b.createTime || '')
+        if (left === right) return 0
+        return left < right ? 1 : -1
+      })
+    }
+
     function visibilityMeta(value) {
       const key = String(value || 'PRIVATE').toLowerCase()
       return VIS_META[key] || VIS_META.private
@@ -996,11 +1013,11 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
               if (requestId !== listRequestId.current) return
               const incoming = Array.isArray(data?.memos) ? data.memos : []
               if (reset) {
-                setMemos(incoming)
+                setMemos(sortMemos(incoming))
               } else {
                 setMemos((previous) => {
                   const seen = new Set(previous.map((memo) => memo.id))
-                  return previous.concat(incoming.filter((memo) => !seen.has(memo.id)))
+                  return sortMemos(previous.concat(incoming.filter((memo) => !seen.has(memo.id))))
                 })
               }
               setNextPageToken(typeof data?.nextPageToken === 'string' ? data.nextPageToken : '')
@@ -1050,9 +1067,9 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
             if (!beginBusy()) return
             try {
               await api.update(memo.id, { pinned: false })
-              setMemos((previous) => previous.map((item) => (
+              setMemos((previous) => sortMemos(previous.map((item) => (
                 item.id === memo.id ? { ...item, pinned: false } : item
-              )))
+              ))))
               showNotice({ tone: 'success', text: t('unpinned') })
             } catch (error) {
               setNotice({ tone: 'error', text: errorText(error) })
