@@ -1,7 +1,6 @@
 {
   "name": "dsh-memos-panel",
   "version": "0.9.1",
-  "private": true,
   "description": "Browse, search, create, and edit memos notes in a DSH sidebar panel, with a Settings entry for the connection.",
   "type": "module",
   "exports": {
@@ -17,6 +16,7 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
+    "LICENSE",
     "README.md"
   ],
   "icon": "./icon.svg",
@@ -38,5 +38,11 @@
         "@deepseek-ai/dsh-client-ui-settings"
       ]
     }
-  }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aluluvip/dsh-memos-tab.git"
+  },
+  "homepage": "https://github.com/aluluvip/dsh-memos-tab#readme"
 }

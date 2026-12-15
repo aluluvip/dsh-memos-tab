@@ -2,6 +2,21 @@
 
 在 DSH 左侧边栏的 **Memos** 面板里浏览、搜索、新建和编辑 memos（usememos）笔记。
 
+> 非官方插件，与 Memos 项目无隶属或背书关系。
+
+## 安装
+
+```sh
+dsh plugin --profile web add github:aluluvip/dsh-memos-tab
+```
+
+安装后重启 dsh web 或按界面提示启用插件。`web` 换成你的 profile 名称。
+
+## 配置
+
+打开 **设置 → Memos**，填写服务器地址和访问令牌（在 memos 网页端
+「设置 → Access Tokens」创建），点「保存并测试」。
+
 ## 功能
 
 - 左侧边栏「插件」下方提供 **Memos** 入口，打开主面板：列表、搜索（`#标签`
