@@ -48,7 +48,7 @@ window.__ModuleLoader__.load({
       'search': '搜索',
       'searchPlaceholder': '搜索内容或 #标签',
       'refresh': '刷新',
-      'new': '新建',
+      'new': '新建笔记',
       'loading': '加载中…',
       'loadMore': '加载更多',
       'noMemos': '还没有笔记，点「新建」开始写吧。',
@@ -107,7 +107,7 @@ window.__ModuleLoader__.load({
       'search': 'Search',
       'searchPlaceholder': 'Search content or #tag',
       'refresh': 'Refresh',
-      'new': 'New',
+      'new': 'New note',
       'loading': 'Loading…',
       'loadMore': 'Load more',
       'noMemos': 'No memos yet. Click New to write one.',
@@ -174,6 +174,13 @@ window.__ModuleLoader__.load({
 .dmp-btn:disabled{opacity:.55;cursor:default}
 .dmp-btn-primary{background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));border-color:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));color:var(--dsw-alias-label-primary-foreground,var(--dsw-alias-bg-base))}
 .dmp-btn-primary:hover{background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));opacity:.88}
+/* The new-note action is the panel's one focal control, so it takes the theme's
+   blue instead of the ink-coloured generic primary: brand-primary is near-black
+   in light mode and would not read as an action. label-primary-foreground is
+   white over blue in light mode and dark ink over blue in dark mode. */
+.dmp-btn-new{background:var(--dsw-alias-state-business-primary);border-color:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-label-primary-foreground);font-weight:600}
+.dmp-btn-new:hover{background:color-mix(in srgb, var(--dsw-alias-state-business-primary) 88%, var(--dsw-alias-label-primary));border-color:color-mix(in srgb, var(--dsw-alias-state-business-primary) 88%, var(--dsw-alias-label-primary));opacity:1}
+.dmp-btn-icon{gap:5px}
 .dmp-btn-back{background:transparent;border-color:transparent;color:var(--dsw-alias-link);padding-left:6px}
 .dmp-btn-back:hover{background:var(--dsw-alias-bg-layer-2)}
 .dmp-btn-back:disabled{opacity:.55;cursor:default}
@@ -809,6 +816,45 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
       )
     }
 
+    /** lucide "plus" (ISC), for the primary new-note action. */
+    function PlusIcon(props) {
+      const size = props && typeof props.size === 'number' ? props.size : 14
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 16 16',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.6,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      },
+        h('path', { d: 'M8 3v10M3 8h10' })
+      )
+    }
+
+    /** A circular refresh arrow, drawn to match the icon set's stroke weight. */
+    function RefreshIcon(props) {
+      const size = props && typeof props.size === 'number' ? props.size : 14
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 16 16',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.6,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      },
+        h('path', { d: 'M13.2 8a5.2 5.2 0 1 1-1.6-3.75' }),
+        h('path', { d: 'M13.4 2.4v2.7h-2.7' })
+      )
+    }
+
     /** lucide "bookmark" (ISC), the pinned marker. */
     function PinIcon(props) {
       const size = props && typeof props.size === 'number' ? props.size : 12
@@ -1200,7 +1246,19 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
             const toolbar = h('div', { className: 'dmp-toolbar' },
               h('div', { className: 'dmp-title-row' },
                 h('h2', { className: 'dmp-title' }, t('title')),
-                h('button', { className: 'dmp-btn dmp-btn-primary', type: 'button', onClick: newMemo }, t('new'))
+                h('button', { className: 'dmp-btn dmp-btn-primary dmp-btn-new', type: 'button', onClick: newMemo },
+                  h(PlusIcon, { size: 14 }),
+                  h('span', null, t('new'))
+                ),
+                h('button', {
+                  className: 'dmp-btn dmp-btn-icon',
+                  type: 'button',
+                  onClick: refreshList,
+                  disabled: listLoading,
+                },
+                  h(RefreshIcon, { size: 14 }),
+                  h('span', null, t('refresh'))
+                )
               ),
               h('div', { className: 'dmp-search-row' },
                 h('input', {
@@ -1217,13 +1275,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                     }
                   },
                 }),
-                h('button', { className: 'dmp-btn', type: 'button', onClick: submitSearch }, t('search')),
-                h('button', {
-                  className: 'dmp-btn',
-                  type: 'button',
-                  onClick: refreshList,
-                  disabled: listLoading,
-                }, t('refresh'))
+                h('button', { className: 'dmp-btn', type: 'button', onClick: submitSearch }, t('search'))
               )
             )
 
