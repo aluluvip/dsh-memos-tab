@@ -582,14 +582,16 @@ function memosSearchTool(ctx) {
               return { keyword, count }
             })
           : undefined
-        return {
+        const result = {
           ok: true,
           message: '找到 ' + memos.length + ' 条笔记' + (keywords.length > 1 ? '（关键词：' + keywords.join('、') + '）' : ''),
           count: memos.length,
           memos,
           nextPageToken: typeof data.nextPageToken === 'string' ? data.nextPageToken : '',
-          matched,
         }
+        // An undefined property is not lossless JSON, so omit the field instead.
+        if (matched !== undefined) result.matched = matched
+        return result
       } catch (error) {
         return {
           ok: false,
