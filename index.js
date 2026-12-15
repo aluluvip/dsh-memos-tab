@@ -76,14 +76,16 @@ function mapMemo(memo) {
     state: typeof memo?.state === 'string' ? memo.state : '',
     createTime: typeof memo?.createTime === 'string' ? memo.createTime : '',
     updateTime: typeof memo?.updateTime === 'string' ? memo.updateTime : '',
-    // Only image attachments become inline sources; the browser fetches them
-    // through this plugin's route, so the PAT never reaches the page.
+    // Keep every attachment (images and files): the browser fetches content
+    // through this plugin's Host route, so the PAT never reaches the page.
+    // The client decides which ones render inline and which become file cards.
     attachments: attachments
-      .filter((item) => typeof item?.name === 'string' && String(item?.type || '').startsWith('image/'))
+      .filter((item) => typeof item?.name === 'string')
       .map((item) => ({
         name: item.name,
         filename: typeof item.filename === 'string' ? item.filename : '',
         type: typeof item.type === 'string' ? item.type : '',
+        size: item.size === undefined || item.size === null ? '' : String(item.size),
       })),
   }
 }
@@ -282,7 +284,7 @@ async function deleteMemo(connection, id) {
 }
 
 /**
- * Stream one memo attachment (image) from the memos instance.
+ * Stream one memo attachment (image or file) from the memos instance.
  * The PAT stays on the Host: the browser asks this route instead of memos.
  * @param connection - resolved server and token.
  * @param name - attachment resource name, such as `attachments/<id>`.
@@ -432,11 +434,19 @@ export function makeRoute(ctx) {
               '读取 memos 附件失败（HTTP ' + upstream.status + '）。')
           }
           const type = upstream.headers.get('content-type') || 'application/octet-stream'
-          if (!type.startsWith('image/')) throw new ApiError(415, '该附件不是图片。')
+          // Files are offered as downloads; images stay inline for <img>.
+          const disposition = type.startsWith('image/') ? 'inline' : 'attachment'
+          // An optional filename query gives downloads a human name; fall back
+          // to the resource id when it is absent.
+          const wanted = typeof url.searchParams.get('filename') === 'string'
+            ? url.searchParams.get('filename')
+            : String(name).split('/').pop()
+          const safeName = String(wanted || 'attachment').replace(/["\\\r\n]/g, '') || 'attachment'
           const bytes = Buffer.from(await upstream.arrayBuffer())
           res.writeHead(200, {
             'content-type': type,
             'content-length': String(bytes.length),
+            'content-disposition': disposition + '; filename*=UTF-8\'\'' + encodeURIComponent(safeName),
             'cache-control': 'private, max-age=300',
             'x-content-type-options': 'nosniff',
           })

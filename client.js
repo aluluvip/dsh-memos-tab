@@ -315,6 +315,11 @@ body[data-ds-dark-theme] .dmp-md-pre{background:var(--dsw-alias-bg-layer-1)}
 .dmp-md-img-fallback a{color:var(--dsw-alias-link)}
 .dmp-md-imgs{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .dmp-md-imgs .dmp-md-img-wrap{margin:0}
+.dmp-md-file{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;text-decoration:none}
+.dmp-md-file:hover{border-color:var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-2)}
+.dmp-md-file-icon{flex:none;display:inline-flex;color:var(--dsw-alias-label-secondary)}
+.dmp-md-file-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmp-md-file-size{flex:none;font-size:11px;color:var(--dsw-alias-label-secondary)}
 .dmp-page{padding-top:28px;background:var(--dsw-alias-bg-base)}
 html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-top-clearance,0px))}
 .dmp-page .dmp-toolbar{width:100%;max-width:960px;margin:0 auto;padding:0 clamp(24px,4vw,48px) 14px;gap:12px}
@@ -633,6 +638,8 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
       if (!raw) return undefined
       if (/^https?:\/\//i.test(raw)) return raw
       if (/^data:image\//i.test(raw)) return raw
+      // Already a Host proxy URL (built by AttachmentStrip); keep its query.
+      if (/^\/?api\/dsh-memos-tab\/attachment\//i.test(raw)) return raw
       const attachment = /^\/?file\/(attachments\/[\w-]+)(?:\/[^/?#]*)?/.exec(raw)
       if (attachment !== null) {
         return '/api/dsh-memos-tab/attachment/' + encodeURIComponent(attachment[1])
@@ -670,7 +677,8 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
     }
 
     /**
-     * Image attachments that live on the memo rather than in its text.
+     * Attachments on the memo rather than in its text: images render inline,
+     * other files become a download card.
      * The browser loads them through this plugin's Host route, so the token
      * never reaches the page. Renders nothing when the memo has none.
      */
@@ -681,11 +689,26 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
         items.map((item, index) => {
           const name = String(item?.name || '')
           if (!name) return null
-          return h(MarkdownImage, {
-            key: (props.keyBase || 'att') + '-' + index,
-            src: '/api/dsh-memos-tab/attachment/' + encodeURIComponent(name),
-            alt: item.filename || '图片',
-          })
+          const filename = String(item?.filename || '')
+          const type = String(item?.type || '')
+          const key = (props.keyBase || 'att') + '-' + index
+          const src = '/api/dsh-memos-tab/attachment/' + encodeURIComponent(name)
+            + (filename ? '?filename=' + encodeURIComponent(filename) : '')
+          if (type.startsWith('image/')) {
+            return h(MarkdownImage, { key, src, alt: filename || '图片' })
+          }
+          const size = formatSize(item?.size)
+          return h('a', {
+            key,
+            className: 'dmp-md-file',
+            href: src,
+            download: filename || undefined,
+            title: filename || name,
+          },
+            h('span', { className: 'dmp-md-file-icon' }, h(FileIcon, { size: 14 })),
+            h('span', { className: 'dmp-md-file-name' }, filename || name),
+            size ? h('span', { className: 'dmp-md-file-size' }, size) : null
+          )
         })
       )
     }
@@ -960,6 +983,35 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
         h('path', { d: 'M12 20h9' }),
         h('path', { d: 'M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z' })
       )
+    }
+
+    /** lucide "file" (ISC), the generic attachment glyph. */
+    function FileIcon(props) {
+      const size = props && typeof props.size === 'number' ? props.size : 14
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      },
+        h('path', { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z' }),
+        h('path', { d: 'M14 2v6h6' })
+      )
+    }
+
+    /** Human-readable size for an attachment, e.g. "103.3 KB". */
+    function formatSize(value) {
+      const n = Number(value)
+      if (!Number.isFinite(n) || n <= 0) return ''
+      if (n < 1024) return n + ' B'
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB'
+      return (n / (1024 * 1024)).toFixed(1) + ' MB'
     }
 
     return {
