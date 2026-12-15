@@ -239,7 +239,7 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-tag{display:inline-flex;align-items:center;flex:0 0 auto;box-sizing:border-box;height:20px;padding:0 9px;border:1px solid var(--dsw-alias-link);border-radius:999px;corner-shape:round;background:color-mix(in srgb, var(--dsw-alias-link) 10%, transparent);color:var(--dsw-alias-link);font-size:11px;line-height:18px;white-space:nowrap}
 .dmp-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:32px 16px;color:var(--dsw-alias-label-secondary);text-align:center;font-size:12.5px}
 .dmp-error-text{color:var(--dsw-alias-state-error-primary);word-break:break-word}
-.dmp-footer{display:flex;justify-content:center;padding:0 12px 10px;flex:0 0 auto}
+.dmp-footer{display:flex;justify-content:center;padding:10px 0 4px;flex:0 0 auto}
 .dmp-field{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dsw-alias-label-primary)}
 .dmp-field-inline{flex-direction:row;align-items:center;gap:8px}
 .dmp-label{font-size:12px;color:var(--dsw-alias-label-secondary)}
@@ -301,7 +301,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
 .dmp-page .dmp-toolbar{width:100%;max-width:960px;margin:0 auto;padding:0 clamp(24px,4vw,48px) 14px;gap:12px}
 .dmp-page .dmp-title{font-size:20px;line-height:28px;font-weight:500}
 .dmp-page .dmp-body{width:100%;max-width:960px;margin:0 auto;padding:12px clamp(24px,4vw,48px) 48px}
-.dmp-page .dmp-footer{width:100%;max-width:960px;margin:0 auto;padding:0 24px 24px}
+.dmp-page .dmp-footer{width:100%;max-width:960px;margin:0 auto;padding:14px 0 6px}
 .dmp-page .dmp-notice{width:calc(100% - 48px);max-width:912px;margin:8px auto 0}
 .dmp-settings{display:flex;flex-direction:column;gap:10px;max-width:520px;padding:16px 4px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5}
 .dmp-settings-title{margin:0;font-size:14px;font-weight:600}
@@ -1345,7 +1345,20 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
             } else if (memos.length === 0) {
               body = center(activeQuery ? t('noResults') : t('noMemos'))
             } else {
-              body = h(React.Fragment, null, ...memos.map(renderItem))
+              // The load-more control rides the end of the scrolling list, so it
+              // only appears below the last memo once the reader gets there.
+              body = h(React.Fragment, null,
+                ...memos.map(renderItem),
+                nextPageToken
+                  ? h('div', { className: 'dmp-footer' },
+                      h('button', {
+                        className: 'dmp-btn',
+                        type: 'button',
+                        onClick: loadMore,
+                        disabled: listLoading,
+                      }, listLoading ? t('loading') : t('loadMore')))
+                  : null
+              )
             }
 
             return h('div', { className: rootClass },
@@ -1354,16 +1367,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
               listError && memos.length > 0
                 ? h('div', { className: 'dmp-notice dmp-notice-error', role: 'alert' }, listError)
                 : null,
-              h('div', { className: 'dmp-body' }, body),
-              nextPageToken
-                ? h('div', { className: 'dmp-footer' },
-                    h('button', {
-                      className: 'dmp-btn',
-                      type: 'button',
-                      onClick: loadMore,
-                      disabled: listLoading,
-                    }, listLoading ? t('loading') : t('loadMore')))
-                : null
+              h('div', { className: 'dmp-body' }, body)
             )
           }
 
