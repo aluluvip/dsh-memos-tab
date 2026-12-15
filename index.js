@@ -1,5 +1,5 @@
 /**
- * dsh-memos-panel — Host half.
+ * dsh-memos-tab — Host half.
  *
  * Keeps the memos connection secret on this machine (DSH credentials record,
  * with a read-through fallback to the existing dsh-memos plugin's JSON file)
@@ -9,11 +9,11 @@ import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
-export const name = 'dsh-memos-panel'
+export const name = 'dsh-memos-tab'
 export const inject = ['webServer', 'credentials', 'tools']
 
-const ROUTE_PREFIX = '/api/dsh-memos-panel'
-const RECORD_KEY = 'dsh-memos-panel/connection'
+const ROUTE_PREFIX = '/api/dsh-memos-tab'
+const RECORD_KEY = 'dsh-memos-tab/connection'
 const LEGACY_CONFIG_FILE = path.join(homedir(), '.dsh', 'dsh-memos.json')
 const REQUEST_TIMEOUT_MS = 15000
 const MAX_JSON_BODY_BYTES = 256 * 1024
@@ -1022,7 +1022,7 @@ function memosStatusTool(ctx) {
 }
 
 export function apply(ctx) {
-  ctx.effect(() => ctx.webServer.register(makeRoute(ctx)), 'dsh-memos-panel: routes')
+  ctx.effect(() => ctx.webServer.register(makeRoute(ctx)), 'dsh-memos-tab: routes')
   ctx.effect(() => {
     const tools = [
       memosSearchTool(ctx),
@@ -1037,5 +1037,5 @@ export function apply(ctx) {
     return () => {
       for (const dispose of disposers) dispose()
     }
-  }, 'dsh-memos-panel: agent tools')
+  }, 'dsh-memos-tab: agent tools')
 }

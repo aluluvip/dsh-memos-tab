@@ -1,4 +1,4 @@
-# dsh-memos-panel
+# dsh-memos-tab
 
 在 DSH 左侧边栏的 **Memos** 面板里浏览、搜索、新建和编辑 memos（usememos）笔记。
 
@@ -34,7 +34,7 @@ dsh plugin --profile web add github:aluluvip/dsh-memos-tab
 - 连接信息在 **设置 → Memos** 中填写，支持保存并测试连接；面板内不再放置
   设置入口。
 - 令牌只保存在本机 Host：优先写入 DSH 凭据库记录
-  `dsh-memos-panel/connection`；未配置时会只读回退读取现有
+  `dsh-memos-tab/connection`；未配置时会只读回退读取现有
   `dsh-memos` 插件的 `~/.dsh/dsh-memos.json`，无需重新填写。
 
 ## 使用
@@ -57,7 +57,7 @@ dsh plugin --profile web add github:aluluvip/dsh-memos-tab
 - 所有网络请求都由本机 Host 发起，浏览器不会拿到完整令牌。
 - 图片无需点开预览即可直接显示：外链图片（`![](https://…)`）由浏览器直连；
   上传到 memos 的附件（`![](/file/attachments/…)` 以及笔记自带的图片附件）
-  走本机 Host 的 `/api/dsh-memos-panel/attachment/…` 代理，**令牌不会进入页面**。
+  走本机 Host 的 `/api/dsh-memos-tab/attachment/…` 代理，**令牌不会进入页面**。
   只读图片，其他类型附件不渲染；加载失败时回退为说明文字加原始链接。
 - 删除需要先点「删除」，再在出现的操作中点击「确认删除」。
 - 未保存的编辑内容不会在关闭页面后保留；返回列表时会提示放弃未保存修改。

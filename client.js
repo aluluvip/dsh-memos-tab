@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-memos-panel',
+  id: 'dsh-memos-tab',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -7,10 +7,10 @@ window.__ModuleLoader__.load({
 
     const PANEL_ID = 'memos'
     const SETTINGS_ID = 'memos-panel'
-    const TAB_ID = 'dsh-memos-panel'
+    const TAB_ID = 'dsh-memos-tab'
     const TAB_KIND = 'memos-panel'
     const NS = 'memosPanel'
-    const API_BASE = '/api/dsh-memos-panel'
+    const API_BASE = '/api/dsh-memos-tab'
     const VIS_OPTIONS = ['PRIVATE', 'PROTECTED', 'PUBLIC', 'SPACE']
     // One neutral ink for every visibility, so the card's top-right marker
     // reads as a quiet status glyph rather than a coloured badge.
@@ -621,7 +621,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
       if (/^data:image\//i.test(raw)) return raw
       const attachment = /^\/?file\/(attachments\/[\w-]+)(?:\/[^/?#]*)?/.exec(raw)
       if (attachment !== null) {
-        return '/api/dsh-memos-panel/attachment/' + encodeURIComponent(attachment[1])
+        return '/api/dsh-memos-tab/attachment/' + encodeURIComponent(attachment[1])
       }
       return undefined
     }
@@ -669,7 +669,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
           if (!name) return null
           return h(MarkdownImage, {
             key: (props.keyBase || 'att') + '-' + index,
-            src: '/api/dsh-memos-panel/attachment/' + encodeURIComponent(name),
+            src: '/api/dsh-memos-tab/attachment/' + encodeURIComponent(name),
             alt: item.filename || '图片',
           })
         })
@@ -933,9 +933,9 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
       apply(ctx) {
         const t = ctx.locale.bind(NS)
 
-        ctx.effect(() => ctx.locale.register(NS, 'zh', DICT_ZH), 'dsh-memos-panel: locale zh')
-        ctx.effect(() => ctx.locale.register(NS, 'zh-CN', DICT_ZH), 'dsh-memos-panel: locale zh-CN')
-        ctx.effect(() => ctx.locale.register(NS, 'en', DICT_EN), 'dsh-memos-panel: locale en')
+        ctx.effect(() => ctx.locale.register(NS, 'zh', DICT_ZH), 'dsh-memos-tab: locale zh')
+        ctx.effect(() => ctx.locale.register(NS, 'zh-CN', DICT_ZH), 'dsh-memos-tab: locale zh-CN')
+        ctx.effect(() => ctx.locale.register(NS, 'en', DICT_EN), 'dsh-memos-tab: locale en')
 
         function MemosPanel(props) {
           const variant = props && props.variant === 'sidebar' ? 'sidebar' : 'main'
@@ -1692,7 +1692,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
         ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
           name: 'main',
           key: PANEL_ID,
-        }, MemosPanel)), 'dsh-memos-panel: main panel')
+        }, MemosPanel)), 'dsh-memos-tab: main panel')
 
         ctx.effect(() => ctx.sidebarRightTabs.register({
           id: TAB_ID,
@@ -1707,37 +1707,37 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
             description: () => t('guide.description'),
             icon: MemosIcon,
           }],
-        }), 'dsh-memos-panel: right sidebar tab type')
+        }), 'dsh-memos-tab: right sidebar tab type')
 
         ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
           name: 'sidebar.right.pane.tab',
           key: TAB_ID,
-        }, MemosSidePanel)), 'dsh-memos-panel: right sidebar tab body')
+        }, MemosSidePanel)), 'dsh-memos-tab: right sidebar tab body')
 
         ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({
           name: 'sidebar.right.pane.tab.title',
           key: TAB_ID,
-        }, MemosTabTitle)), 'dsh-memos-panel: right sidebar tab title')
+        }, MemosTabTitle)), 'dsh-memos-tab: right sidebar tab title')
 
         ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist',
           id: PANEL_ID,
           order: 0.5,
           label: () => t('title'),
-        }, MemosIcon)), 'dsh-memos-panel: sidebar entry')
+        }, MemosIcon)), 'dsh-memos-tab: sidebar entry')
 
         ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
           name: 'settings.section',
           id: SETTINGS_ID,
           order: 301,
           label: () => t('title'),
-        }, MemosSettings)), 'dsh-memos-panel: settings section')
+        }, MemosSettings)), 'dsh-memos-tab: settings section')
 
         ctx.effect(() => ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
           name: 'settings.section.icon',
           id: SETTINGS_ID,
           order: 301,
-        }, MemosIcon)), 'dsh-memos-panel: settings icon')
+        }, MemosIcon)), 'dsh-memos-tab: settings icon')
       },
     }
   },
