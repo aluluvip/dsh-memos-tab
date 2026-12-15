@@ -68,6 +68,13 @@ function memoId(memo) {
 
 function mapMemo(memo) {
   const attachments = Array.isArray(memo?.attachments) ? memo.attachments : []
+  const location = memo?.location && typeof memo.location === 'object'
+    ? {
+        placeholder: typeof memo.location.placeholder === 'string' ? memo.location.placeholder : '',
+        latitude: typeof memo.location.latitude === 'number' ? memo.location.latitude : null,
+        longitude: typeof memo.location.longitude === 'number' ? memo.location.longitude : null,
+      }
+    : null
   return {
     id: memoId(memo),
     content: typeof memo?.content === 'string' ? memo.content : '',
@@ -78,6 +85,7 @@ function mapMemo(memo) {
     state: typeof memo?.state === 'string' ? memo.state : '',
     createTime: typeof memo?.createTime === 'string' ? memo.createTime : '',
     updateTime: typeof memo?.updateTime === 'string' ? memo.updateTime : '',
+    location,
     // Keep every attachment (images and files): the browser fetches content
     // through this plugin's Host route, so the PAT never reaches the page.
     // The client decides which ones render inline and which become file cards.

@@ -95,6 +95,7 @@ window.__ModuleLoader__.load({
       'markdownHint': '支持 Markdown：标题、列表、代码块、引用、链接。',
       'copyCode': '复制代码',
       'copied': '已复制',
+      'openInMap': '在高德地图中查看',
       'emptyMemo': '（空笔记）',
       'emptyContent': '内容不能为空。',
       'visibility': '可见性',
@@ -162,6 +163,7 @@ window.__ModuleLoader__.load({
       'markdownHint': 'Markdown supported: headings, lists, code blocks, quotes, links.',
       'copyCode': 'Copy code',
       'copied': 'Copied',
+      'openInMap': 'Open in Amap',
       'emptyMemo': '(empty memo)',
       'emptyContent': 'Content cannot be empty.',
       'visibility': 'Visibility',
@@ -272,6 +274,9 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-badge{display:inline-flex;align-items:center;box-sizing:border-box;height:18px;padding:0 7px;border-radius:999px;corner-shape:round;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .dmp-item-main{display:flex;flex-direction:column;gap:6px;min-width:0}
 .dmp-item-body{display:block;min-width:0}
+.dmp-location{display:flex;align-items:center;gap:5px;margin-top:8px;color:var(--dsw-alias-label-secondary);font-size:12px;text-decoration:none;opacity:.75}
+a.dmp-location:hover{color:var(--dsw-alias-link);opacity:1;text-decoration:underline}
+.dmp-location-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmp-clamp{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dmp-clamp-body{overflow:hidden;min-width:0}
 .dmp-item-expanded .dmp-clamp-body{overflow:visible}
@@ -1124,6 +1129,26 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
       )
     }
 
+    /** lucide "map-pin" (ISC), the location glyph memos uses. */
+    function MapPinIcon(props) {
+      const size = props && typeof props.size === 'number' ? props.size : 14
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      },
+        h('path', { d: 'M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0' }),
+        h('circle', { cx: '12', cy: '10', r: '3' })
+      )
+    }
+
     /** lucide "file" (ISC), the generic attachment glyph. */
     function FileIcon(props) {
       const size = props && typeof props.size === 'number' ? props.size : 14
@@ -1633,7 +1658,33 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                       : h('span', { className: 'dmp-md dmp-md-empty' }, t('emptyMemo')),
                     h(AttachmentStrip, { attachments, text: memo.content, keyBase: 'item-att-' + memo.id })
                   )
-                )
+                ),
+                memo.location?.placeholder
+                  ? (() => {
+                      const loc = memo.location
+                      const hasCoords = typeof loc.latitude === 'number' && typeof loc.longitude === 'number'
+                      const content = [
+                        h(MapPinIcon, { size: 13 }),
+                        h('span', { className: 'dmp-location-text' }, loc.placeholder),
+                      ]
+                      if (hasCoords) {
+                        const href = 'https://uri.amap.com/marker?position='
+                          + encodeURIComponent(loc.longitude + ',' + loc.latitude)
+                          + '&name=' + encodeURIComponent(loc.placeholder)
+                          + '&src=dsh-memos-tab&coordinate=gaode&callnative=0'
+                        return h('a', {
+                          key: 'loc-' + memo.id,
+                          className: 'dmp-location',
+                          href,
+                          target: '_blank',
+                          rel: 'noreferrer noopener',
+                          title: t('openInMap'),
+                          onClick: (event) => event.stopPropagation(),
+                        }, ...content)
+                      }
+                      return h('span', { key: 'loc-' + memo.id, className: 'dmp-location' }, ...content)
+                    })()
+                  : null
               ),
               // Top-right corner order: unpin (when pinned), edit, visibility.
               // The edit pencil sits between the pin button and the visibility
