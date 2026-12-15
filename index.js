@@ -225,6 +225,13 @@ async function listMemos(connection, url) {
 function readMemoFields(body) {
   const fields = {}
   if (typeof body?.content === 'string') fields.content = body.content
+  if (typeof body?.space === 'string') {
+    // A space is either a full resource name or empty (default / no space).
+    const value = body.space.trim()
+    if (value && !/^spaces\/[\w-]+$/.test(value)) throw new ApiError(400, '空间名称无效。')
+    // Empty means "no space": omit the field so memos uses its default.
+    if (value) fields.space = value
+  }
   if (typeof body?.visibility === 'string') {
     if (!VISIBILITIES.has(body.visibility)) throw new ApiError(400, '可见性取值无效。')
     fields.visibility = body.visibility
@@ -245,6 +252,7 @@ async function createMemo(connection, body) {
     content: fields.content,
     visibility: fields.visibility || 'PRIVATE',
   }
+  if (fields.space !== undefined) payload.space = fields.space
   if (typeof fields.pinned === 'boolean') payload.pinned = fields.pinned
   const data = await apiRequest(connection, 'POST', '/memos', { body: payload })
   let created = mapMemo(data)

@@ -102,6 +102,8 @@ window.__ModuleLoader__.load({
       'visibility.protected': '受保护',
       'visibility.public': '公开',
       'visibility.space': '空间',
+      'space': '所属空间',
+      'spaceDefault': '默认（无空间）',
       'pinned': '置顶',
       'unsaved': '未保存',
       'savedHidden': '已保存，但被当前搜索过滤隐藏。',
@@ -167,6 +169,8 @@ window.__ModuleLoader__.load({
       'visibility.protected': 'Protected',
       'visibility.public': 'Public',
       'visibility.space': 'Space',
+      'space': 'Space',
+      'spaceDefault': 'Default (no space)',
       'pinned': 'Pinned',
       'unsaved': 'Unsaved',
       'savedHidden': 'Saved, but hidden by the current search filter.',
@@ -1263,6 +1267,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
           const [notice, setNotice] = useState(null)
           const [expandedId, setExpandedId] = useState(null)
           const [visOpen, setVisOpen] = useState(false)
+          const [spaceOpen, setSpaceOpen] = useState(false)
           const noticeNonce = useRef(0)
 
           /**
@@ -1427,9 +1432,10 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
             setNotice(null)
             setConfirmDelete(false)
             setVisOpen(false)
+            setSpaceOpen(false)
             setView('edit')
             setEditorLoading(true)
-            setEditing({ id, content: '', visibility: 'PRIVATE', pinned: false, updatedAt: '' })
+            setEditing({ id, content: '', visibility: 'PRIVATE', pinned: false, space: '', updatedAt: '' })
             setOriginal(null)
             try {
               const memo = await api.get(id)
@@ -1439,6 +1445,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                 content: memo.content || '',
                 visibility: memo.visibility || 'PRIVATE',
                 pinned: memo.pinned === true,
+                space: memo.space || '',
                 attachments: Array.isArray(memo.attachments) ? memo.attachments : [],
                 updatedAt: memo.updateTime || '',
               }
@@ -1457,10 +1464,11 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
 
           function newMemo() {
             editorRequestId.current += 1
-            const value = { id: null, content: '', visibility: 'PRIVATE', pinned: false, updatedAt: '' }
+            const value = { id: null, content: '', visibility: 'PRIVATE', pinned: false, space: '', updatedAt: '' }
             setNotice(null)
             setConfirmDelete(false)
             setVisOpen(false)
+            setSpaceOpen(false)
             setEditorLoading(false)
             setEditing(value)
             setOriginal({ ...value })
@@ -1472,7 +1480,8 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
             if (editing && original && (
               editing.content !== original.content ||
               editing.visibility !== original.visibility ||
-              editing.pinned !== original.pinned
+              editing.pinned !== original.pinned ||
+              (editing.space || '') !== (original.space || '')
             )) {
               if (typeof window !== 'undefined' && !window.confirm(t('discardConfirm'))) return
             }
@@ -1498,6 +1507,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                 content: editing.content,
                 visibility: editing.visibility,
                 pinned: editing.pinned === true,
+                space: editing.space || '',
               }
               const saved = editing.id
                 ? await api.update(editing.id, payload)
@@ -1507,6 +1517,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                 content: saved.content || '',
                 visibility: saved.visibility || 'PRIVATE',
                 pinned: saved.pinned === true,
+                space: saved.space || '',
                 attachments: Array.isArray(saved.attachments) ? saved.attachments : [],
                 updatedAt: saved.updateTime || '',
               }
@@ -1739,7 +1750,8 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
             const dirty = Boolean(editing && original && (
               editing.content !== original.content ||
               editing.visibility !== original.visibility ||
-              editing.pinned !== original.pinned
+              editing.pinned !== original.pinned ||
+              (editing.space || '') !== (original.space || '')
             ))
             const visMeta = visibilityMeta(editing?.visibility)
             const toolbar = h('div', { className: 'dmp-toolbar' },
@@ -1838,6 +1850,64 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                                 h('span', { style: { color: meta.color, display: 'inline-flex' } },
                                   h(VisibilityIcon, { kind: meta.key, size: 15 })),
                                 h('span', null, t('visibility.' + meta.key))
+                              )
+                            })
+                          )
+                        : null
+                    )
+                  ),
+                  h('label', { className: 'dmp-field dmp-field-inline' },
+                    h('span', { className: 'dmp-label' }, t('space')),
+                    h('span', {
+                      className: 'dmp-vis-menu',
+                      onBlur: (event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) setSpaceOpen(false)
+                      },
+                    },
+                      h('button', {
+                        type: 'button',
+                        className: 'dmp-vis-trigger',
+                        disabled: saving,
+                        'aria-haspopup': 'listbox',
+                        'aria-expanded': spaceOpen ? 'true' : 'false',
+                        onClick: () => setSpaceOpen((open) => !open),
+                      },
+                        h('span', { style: { color: 'var(--dsw-alias-label-secondary)', display: 'inline-flex' } },
+                          (spaces.find((s) => s.name === (editing.space || '')) || {}).iconNodes?.length
+                            ? h(LucideNodeIcon, {
+                                nodes: spaces.find((s) => s.name === (editing.space || '')).iconNodes,
+                                size: 15,
+                              })
+                            : h(VisibilityIcon, { kind: 'space', size: 15 })
+                        ),
+                        h('span', null, (spaces.find((s) => s.name === (editing.space || '')) || {}).title || t('spaceDefault')),
+                        h('span', { 'aria-hidden': true }, '▾')
+                      ),
+                      spaceOpen
+                        ? h('span', { className: 'dmp-vis-pop', role: 'listbox' },
+                            [null, ...spaces].map((space) => {
+                              const key = space ? space.name : ''
+                              const selected = (editing.space || '') === key
+                              return h('button', {
+                                key: key || 'default',
+                                type: 'button',
+                                className: 'dmp-vis-opt',
+                                role: 'option',
+                                'aria-selected': selected ? 'true' : 'false',
+                                'data-selected': selected ? 'true' : 'false',
+                                onClick: () => {
+                                  setEditing({ ...editing, space: key })
+                                  setConfirmDelete(false)
+                                  clearSuccessNotice()
+                                  setSpaceOpen(false)
+                                },
+                              },
+                                h('span', { style: { color: 'var(--dsw-alias-label-secondary)', display: 'inline-flex' } },
+                                  space
+                                    ? h(LucideNodeIcon, { nodes: space.iconNodes, size: 15 })
+                                    : h(VisibilityIcon, { kind: 'space', size: 15 })
+                                ),
+                                h('span', null, space ? space.title : t('spaceDefault'))
                               )
                             })
                           )
