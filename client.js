@@ -111,6 +111,7 @@ window.__ModuleLoader__.load({
       'unpinned': '已取消置顶',
       'updatedAt': '最近更新',
       'configTitle': 'memos 连接设置',
+      'groupDisplay': '显示',
       'sidebarEntry': '在左侧栏显示 Memos 入口',
       'sidebarEntryHint': '关闭后左侧栏不再显示 Memos 入口；设置页和右侧栏标签页不受影响。',
       'serverUrl': '服务器地址',
@@ -173,6 +174,7 @@ window.__ModuleLoader__.load({
       'unpinned': 'Unpinned',
       'updatedAt': 'Updated',
       'configTitle': 'memos connection',
+      'groupDisplay': 'Display',
       'sidebarEntry': 'Show Memos in the left sidebar',
       'sidebarEntryHint': 'When off, the left-sidebar Memos entry is hidden; Settings and the right-sidebar tab are unaffected.',
       'serverUrl': 'Server URL',
@@ -299,7 +301,7 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-check{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}
 .dmp-check input{accent-color:var(--dsw-alias-brand-primary)}
 .dmp-editor-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:2px}
-.dmp-hint{font-size:11.5px;color:var(--dsw-alias-label-secondary);line-height:1.5;word-break:break-word}
+.dmp-hint{font-size:11.5px;color:var(--dsw-alias-label-secondary);line-height:1.5;word-break:break-word;padding:6px 2px 0}
 .dmp-vis{display:inline-flex;align-items:center;justify-content:center;line-height:0}
 .dmp-corner{position:absolute;top:8px;right:10px;display:inline-flex;align-items:center;gap:6px;line-height:0;cursor:default}
 .dmp-pin-btn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
@@ -364,11 +366,25 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
 .dmp-root,.dmp-page{background:oklch(98.18% .0054 95.0986)}
 body[data-ds-dark-theme] .dmp-root,
 body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
-.dmp-settings{display:flex;flex-direction:column;gap:10px;max-width:520px;padding:16px 4px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5}
-.dmp-settings-title{margin:0;font-size:14px;font-weight:600}
-.dmp-settings-note{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.6}
-.dmp-settings-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.dmp-settings-feedback{font-size:12px;line-height:1.5;word-break:break-word}
+.dmp-settings{display:flex;flex-direction:column;max-width:640px;padding:8px 4px 24px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5}
+.dmp-set-group{margin-bottom:22px}
+.dmp-set-group-title{font-size:11px;font-weight:600;color:var(--dsw-alias-label-tertiary);padding:0 2px 6px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.dmp-set-group-desc{font-size:11.5px;color:var(--dsw-alias-label-secondary);line-height:1.55;padding:8px 2px 0}
+.dmp-set-row{display:flex;align-items:flex-start;gap:16px;padding:12px 2px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.dmp-set-row-main{flex:1 1 auto;min-width:0}
+.dmp-set-row-title{font-size:13px;font-weight:600;margin:0 0 2px}
+.dmp-set-row-desc{font-size:11.5px;color:var(--dsw-alias-label-secondary);line-height:1.55}
+.dmp-set-row-control{flex:none;display:flex;align-items:center;min-height:24px}
+.dmp-set-stack{display:flex;flex-direction:column;gap:8px;padding:12px 2px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.dmp-set-stack .dmp-input{width:100%}
+/* iOS-style switch matching the host's own settings toggles. */
+.dmp-switch{position:relative;display:inline-flex;width:40px;height:22px;flex:none;padding:0;border:0;border-radius:999px;background:var(--dsw-alias-border-l3);cursor:pointer;transition:background .15s}
+.dmp-switch[data-on='true']{background:var(--dsw-alias-state-business-primary)}
+.dmp-switch::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+.dmp-switch[data-on='true']::after{transform:translateX(18px)}
+.dmp-switch:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.dmp-settings-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 2px 0}
+.dmp-settings-feedback{font-size:12px;line-height:1.5;word-break:break-word;padding:8px 2px 0}
 .dmp-settings-feedback[data-tone='error']{color:var(--dsw-alias-state-error-primary)}
 .dmp-settings-feedback[data-tone='success']{color:var(--dsw-alias-state-success-primary)}
 `
@@ -1799,63 +1815,80 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
           return h(React.Fragment, null,
             h('style', { key: 'style' }, STYLES),
             h('div', { className: 'dmp-settings' },
-              h('p', { className: 'dmp-settings-title' }, t('configTitle')),
-              h('label', { className: 'dmp-check' },
-                h('input', {
-                  type: 'checkbox',
-                  checked: sidebarEntry,
-                  onChange: (event) => sidebarEntryStore.set(event.target.checked),
-                }),
-                h('span', null, t('sidebarEntry'))
+              // Display group: appearance / entry toggles.
+              h('section', { className: 'dmp-set-group' },
+                h('div', { className: 'dmp-set-group-title' }, t('groupDisplay')),
+                h('div', { className: 'dmp-set-row' },
+                  h('div', { className: 'dmp-set-row-main' },
+                    h('div', { className: 'dmp-set-row-title' }, t('sidebarEntry')),
+                    h('div', { className: 'dmp-set-row-desc' }, t('sidebarEntryHint'))
+                  ),
+                  h('div', { className: 'dmp-set-row-control' },
+                    h('button', {
+                      type: 'button',
+                      className: 'dmp-switch',
+                      'data-on': sidebarEntry ? 'true' : 'false',
+                      role: 'switch',
+                      'aria-checked': sidebarEntry ? 'true' : 'false',
+                      'aria-label': t('sidebarEntry'),
+                      onClick: () => sidebarEntryStore.set(!sidebarEntry),
+                    })
+                  )
+                )
               ),
-              h('div', { className: 'dmp-hint' }, t('sidebarEntryHint')),
-              h('div', { className: 'dmp-settings-note' }, t('configHint')),
-              h('label', { className: 'dmp-field' },
-                h('span', { className: 'dmp-label' }, t('serverUrl')),
-                h('input', {
-                  className: 'dmp-input',
-                  type: 'url',
-                  value: serverUrl,
-                  placeholder: t('serverUrlPlaceholder'),
-                  autoComplete: 'off',
-                  disabled: busy,
-                  onChange: (event) => setServerUrl(event.target.value),
-                })
+              // Connection group: server, token, hints, save.
+              h('section', { className: 'dmp-set-group' },
+                h('div', { className: 'dmp-set-group-title' }, t('configTitle')),
+                h('div', { className: 'dmp-set-group-desc' }, t('configHint')),
+                h('div', { className: 'dmp-set-stack' },
+                  h('label', { className: 'dmp-field' },
+                    h('span', { className: 'dmp-label' }, t('serverUrl')),
+                    h('input', {
+                      className: 'dmp-input',
+                      type: 'url',
+                      value: serverUrl,
+                      placeholder: t('serverUrlPlaceholder'),
+                      autoComplete: 'off',
+                      disabled: busy,
+                      onChange: (event) => setServerUrl(event.target.value),
+                    })
+                  ),
+                  h('label', { className: 'dmp-field' },
+                    h('span', { className: 'dmp-label' }, t('accessToken')),
+                    h('input', {
+                      className: 'dmp-input',
+                      type: 'password',
+                      value: accessToken,
+                      placeholder: config?.masked ? t('tokenKeep') : t('tokenPlaceholder'),
+                      autoComplete: 'off',
+                      disabled: busy,
+                      onChange: (event) => setAccessToken(event.target.value),
+                    })
+                  )
+                ),
+                config?.masked
+                  ? h('div', { className: 'dmp-hint' }, t('currentToken') + config.masked)
+                  : null,
+                config?.source === 'dsh-memos'
+                  ? h('div', { className: 'dmp-hint' }, t('legacyNote'))
+                  : null,
+                h('div', { className: 'dmp-hint' }, t('tokenHint')),
+                h('div', { className: 'dmp-settings-actions' },
+                  h('button', {
+                    className: 'dmp-btn dmp-btn-primary',
+                    type: 'button',
+                    onClick: save,
+                    disabled: busy,
+                  }, busy ? t('saving') : t('saveAndTest'))
+                ),
+                feedback
+                  ? h('div', {
+                      className: 'dmp-settings-feedback',
+                      'data-tone': feedback.tone,
+                      role: feedback.tone === 'error' ? 'alert' : 'status',
+                    }, feedback.text)
+                  : null
               ),
-              h('label', { className: 'dmp-field' },
-                h('span', { className: 'dmp-label' }, t('accessToken')),
-                h('input', {
-                  className: 'dmp-input',
-                  type: 'password',
-                  value: accessToken,
-                  placeholder: config?.masked ? t('tokenKeep') : t('tokenPlaceholder'),
-                  autoComplete: 'off',
-                  disabled: busy,
-                  onChange: (event) => setAccessToken(event.target.value),
-                })
-              ),
-              config?.masked
-                ? h('div', { className: 'dmp-hint' }, t('currentToken') + config.masked)
-                : null,
-              config?.source === 'dsh-memos'
-                ? h('div', { className: 'dmp-hint' }, t('legacyNote'))
-                : null,
-              h('div', { className: 'dmp-hint' }, t('tokenHint')),
-              h('div', { className: 'dmp-settings-actions' },
-                h('button', {
-                  className: 'dmp-btn dmp-btn-primary',
-                  type: 'button',
-                  onClick: save,
-                  disabled: busy,
-                }, busy ? t('saving') : t('saveAndTest'))
-              ),
-              feedback
-                ? h('div', {
-                    className: 'dmp-settings-feedback',
-                    'data-tone': feedback.tone,
-                    role: feedback.tone === 'error' ? 'alert' : 'status',
-                  }, feedback.text)
-                : null
             )
           )
         }
