@@ -315,7 +315,7 @@ body[data-ds-dark-theme] .dmp-md-pre{background:var(--dsw-alias-bg-layer-1)}
 .dmp-md-img-fallback a{color:var(--dsw-alias-link)}
 .dmp-md-imgs{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .dmp-md-imgs .dmp-md-img-wrap{margin:0}
-.dmp-md-file{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;text-decoration:none}
+.dmp-md-file{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0;padding:8px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;text-align:left;cursor:pointer}
 .dmp-md-file:hover{border-color:var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-2)}
 .dmp-md-file-icon{flex:none;display:inline-flex;color:var(--dsw-alias-label-secondary)}
 .dmp-md-file-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -711,10 +711,10 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
             return h(MarkdownImage, { key, src, alt: filename || '图片' })
           }
           const size = formatSize(item?.size)
-          return h('a', {
+          return h('button', {
             key,
+            type: 'button',
             className: 'dmp-md-file',
-            href: src,
             title: filename || name,
             onClick: (event) => {
               event.preventDefault()
