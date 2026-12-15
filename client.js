@@ -45,7 +45,6 @@ window.__ModuleLoader__.load({
       'guide.description': '浏览、搜索、新建和编辑 memos 笔记',
       'settings': '设置',
       'back': '返回',
-      'search': '搜索',
       'searchPlaceholder': '搜索内容或 #标签',
       'refresh': '刷新',
       'new': '新建笔记',
@@ -104,7 +103,6 @@ window.__ModuleLoader__.load({
       'guide.description': 'Browse, search, create, and edit memos notes',
       'settings': 'Settings',
       'back': 'Back',
-      'search': 'Search',
       'searchPlaceholder': 'Search content or #tag',
       'refresh': 'Refresh',
       'new': 'New note',
@@ -1275,8 +1273,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                       submitSearch()
                     }
                   },
-                }),
-                h('button', { className: 'dmp-btn', type: 'button', onClick: submitSearch }, t('search'))
+                })
               )
             )
 
