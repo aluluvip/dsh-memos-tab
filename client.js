@@ -263,6 +263,8 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 /* Keep the date clear of the absolutely positioned top-right corner controls. */
 .dmp-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary);padding-right:54px}
 .dmp-item-date{white-space:nowrap}
+.dmp-space-tag{display:inline-flex;align-items:center;gap:3px;padding:0 6px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:18px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.dmp-space-tag svg{flex:none}
 .dmp-badge{display:inline-flex;align-items:center;box-sizing:border-box;height:18px;padding:0 7px;border-radius:999px;corner-shape:round;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .dmp-item-main{display:flex;flex-direction:column;gap:6px;min-width:0}
 .dmp-item-body{display:block;min-width:0}
@@ -455,6 +457,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
         return request('/memos' + (suffix ? '?' + suffix : ''))
       },
       get: (id) => request('/memos/' + encodeURIComponent(id)),
+      spaces: () => request('/spaces'),
       create: (body) => request('/memos', { method: 'POST', body }),
       update: (id, body) => request('/memos/' + encodeURIComponent(id), { method: 'PATCH', body }),
       remove: (id) => request('/memos/' + encodeURIComponent(id), { method: 'DELETE' }),
@@ -1176,6 +1179,28 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
       )
     }
 
+    /**
+     * Render a lucide icon from its element nodes (as returned by /spaces).
+     * nodes: [[tag, attrs], ...] with geometry attributes only.
+     */
+    function LucideNodeIcon(props) {
+      const nodes = Array.isArray(props.nodes) ? props.nodes : []
+      const size = props.size || 14
+      if (nodes.length === 0) return null
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      }, ...nodes.map(([tag, attrs], index) => h(tag, { key: index, ...attrs })))
+    }
+
     /** Human-readable size for an attachment, e.g. "103.3 KB". */
     function formatSize(value) {
       const n = Number(value)
@@ -1224,6 +1249,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
           const [view, setView] = useState('loading')
           const [config, setConfig] = useState(null)
           const [memos, setMemos] = useState([])
+          const [spaces, setSpaces] = useState([])
           const [nextPageToken, setNextPageToken] = useState('')
           const [listLoading, setListLoading] = useState(false)
           const [listError, setListError] = useState('')
@@ -1275,6 +1301,10 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                 setConfig(next)
                 if (next?.configured) {
                   setView('list')
+                  // Spaces are best-effort: a failure must not block the list.
+                  api.spaces().then((data) => {
+                    if (alive) setSpaces(Array.isArray(data?.spaces) ? data.spaces : [])
+                  }).catch(() => { if (alive) setSpaces([]) })
                   await loadList('', true)
                 } else {
                   setView('unconfigured')
@@ -1299,6 +1329,9 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                 setConfig(next)
                 if (next?.configured) {
                   setView((current) => current === 'unconfigured' ? 'list' : current)
+                  api.spaces().then((data) => {
+                    if (alive) setSpaces(Array.isArray(data?.spaces) ? data.spaces : [])
+                  }).catch(() => { if (alive) setSpaces([]) })
                   await loadList(activeQuery, true)
                 } else {
                   setView('unconfigured')
@@ -1541,6 +1574,10 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
           function renderItem(memo) {
             const tags = Array.isArray(memo.tags) ? memo.tags : []
             const attachments = Array.isArray(memo.attachments) ? memo.attachments : []
+            // Resolve the memo's space id to its title + lucide icon.
+            const space = memo.space
+              ? spaces.find((item) => item.name === memo.space || item.id === memo.space)
+              : null
             return h('div', {
               key: memo.id,
               className: 'dmp-item' + (expandedId === memo.id ? ' dmp-item-expanded' : ''),
@@ -1551,7 +1588,13 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                 className: 'dmp-item-main',
               },
                 h('span', { className: 'dmp-item-meta' },
-                  h('span', { className: 'dmp-item-date' }, formatDate(memo.createTime || memo.updateTime))
+                  h('span', { className: 'dmp-item-date' }, formatDate(memo.createTime || memo.updateTime)),
+                  space
+                    ? h('span', { className: 'dmp-space-tag', title: space.description || space.title },
+                        h(LucideNodeIcon, { nodes: space.iconNodes, size: 12 }),
+                        h('span', null, space.title)
+                      )
+                    : null
                 ),
                 // Tags sit directly under the date line, above the content.
                 tags.length

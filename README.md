@@ -59,6 +59,8 @@ dsh plugin --profile web add github:aluluvip/dsh-memos-tab
   更新；如果这一步失败，面板会提示「已保存，但置顶失败」。
 - `SPACE` 可见性依赖 memos 的「空间」；本面板只允许保留已有 `SPACE` 笔记的
   可见性，不支持新建 `SPACE` 笔记。
+- 属于某个空间的笔记，会在卡片日期旁显示该空间的图标和名称；图标从 memos
+  的空间设置读取（lucide 图标名），与官方界面一致。
 - 所有网络请求都由本机 Host 发起，浏览器不会拿到完整令牌。
 - 图片无需点开预览即可直接显示：外链图片（`![](https://…)`）由浏览器直连；
   上传到 memos 的附件（`![](/file/attachments/…)` 以及笔记自带的图片附件）

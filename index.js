@@ -8,6 +8,7 @@
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 export const name = 'dsh-memos-tab'
 export const inject = ['webServer', 'credentials', 'tools']
@@ -15,6 +16,7 @@ export const inject = ['webServer', 'credentials', 'tools']
 const ROUTE_PREFIX = '/api/dsh-memos-tab'
 const RECORD_KEY = 'dsh-memos-tab/connection'
 const LEGACY_CONFIG_FILE = path.join(homedir(), '.dsh', 'dsh-memos.json')
+const LUCIDE_ICONS_FILE = fileURLToPath(new URL('./lucide-icons.json', import.meta.url))
 const REQUEST_TIMEOUT_MS = 15000
 const MAX_JSON_BODY_BYTES = 256 * 1024
 const MEMO_PAGE_LIMIT = 30
@@ -301,6 +303,33 @@ async function fetchAttachment(connection, name, signal) {
   })
 }
 
+let lucideIconsCache
+/** The lucide icon-name -> SVG-node map, read once from the bundled data file. */
+async function lucideIcons() {
+  if (lucideIconsCache === undefined) {
+    lucideIconsCache = JSON.parse(await readFile(LUCIDE_ICONS_FILE, 'utf8'))
+  }
+  return lucideIconsCache
+}
+
+/** List spaces with their lucide icon resolved to SVG nodes for the client. */
+async function listSpaces(connection) {
+  const data = await apiRequest(connection, 'GET', '/spaces')
+  const icons = await lucideIcons()
+  return (Array.isArray(data?.spaces) ? data.spaces : []).map((space) => {
+    const name = String(space?.name || '')
+    const iconName = typeof space?.icon?.lucide === 'string' ? space.icon.lucide : ''
+    return {
+      name,
+      id: name.startsWith('spaces/') ? name.slice('spaces/'.length) : name,
+      title: typeof space?.title === 'string' ? space.title : '',
+      description: typeof space?.description === 'string' ? space.description : '',
+      iconName,
+      iconNodes: Array.isArray(icons[iconName]) ? icons[iconName] : [],
+    }
+  })
+}
+
 async function testConnection(ctx) {
   const connection = await readConnection(ctx)
   if (!connection) return { ok: false, message: '尚未配置服务器地址或访问令牌。' }
@@ -400,6 +429,14 @@ export function makeRoute(ctx) {
             return
           }
           sendJson(res, 200, await testConnection(ctx))
+          return
+        }
+        if (rest === '/spaces') {
+          if (method !== 'GET') {
+            methodNotAllowed(res, method)
+            return
+          }
+          sendJson(res, 200, { spaces: await listSpaces(await requireConnection(ctx)) })
           return
         }
         if (rest === '/memos') {
