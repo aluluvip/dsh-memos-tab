@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Memos panel",
-    "description": "Unofficial plugin. Browse, search, create, and edit memos notes. Open Memos from the left sidebar just below Plugins, or use the Memos tab in the right sidebar. Configure the server URL and access token in Settings → Memos. The Host keeps your token and proxies the memos v1 API; tokens live in DSH credentials, with a read-through fallback to the previous dsh-memos plugin's ~/.dsh/dsh-memos.json."
+    "description": "Unofficial plugin. Browse, search, create, and edit memos notes with Markdown rendering from the left sidebar just below Plugins, or from the Memos tab in the right sidebar. Configure the server URL and access token in Settings → Memos. Also exposes read-only agent tools (memos_search / memos_get / memos_list / memos_status) so an agent can look notes up without hunting for config or hand-writing curl. The Host keeps your token and proxies the memos v1 API; tokens live in DSH credentials, with a read-through fallback to the previous dsh-memos plugin's ~/.dsh/dsh-memos.json."
   }
 }

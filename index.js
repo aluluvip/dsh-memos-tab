@@ -10,7 +10,7 @@ import { homedir } from 'node:os'
 import path from 'node:path'
 
 export const name = 'dsh-memos-panel'
-export const inject = ['webServer', 'credentials']
+export const inject = ['webServer', 'credentials', 'tools']
 
 const ROUTE_PREFIX = '/api/dsh-memos-panel'
 const RECORD_KEY = 'dsh-memos-panel/connection'
@@ -422,6 +422,259 @@ export function makeRoute(ctx) {
   }
 }
 
+/** One text content block for a tool result. */
+function textBlocks(text) {
+  return [{ type: 'text', text }]
+}
+
+/** Render a memo list as compact plain text for the model. */
+function renderMemoList(title, memos, nextPageToken) {
+  if (memos.length === 0) return title + '：没有匹配的笔记。'
+  const lines = memos.map((memo) => {
+    const date = (memo.createTime || '').slice(0, 10)
+    const tagText = memo.tags.length ? ' #' + memo.tags.join(' #') : ''
+    const pin = memo.pinned ? '📌 ' : ''
+    const body = memo.content.replace(/\n+/g, ' / ').slice(0, 300)
+    return '- [' + memo.id + '] ' + pin + date + ' ' + body + tagText
+  })
+  const more = nextPageToken ? '\n（还有更多，传 pageToken 翻页）' : ''
+  return title + '（' + memos.length + ' 条）：\n' + lines.join('\n') + more
+}
+
+/** memos_search — keyword and/or tag search over the user's memos. */
+function memosSearchTool(ctx) {
+  return {
+    name: 'memos_search',
+    description: '在用户的 memos（usememos 自托管笔记）中按关键词和/或标签搜索笔记，返回摘要列表（id、正文片段、标签、时间）。需要完整正文时再用 memos_get。用户提到「memos / 我的笔记 / 便签」并想查找内容时用这个工具，不要自己翻配置文件或手写 curl。',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: '搜索关键词（匹配笔记正文）；留空字符串或省略则仅按 tag 过滤' },
+        tag: { type: 'string', description: '可选：按标签过滤（不带 # 前缀）' },
+        limit: { type: 'number', description: '返回条数，默认 10，最大 50' },
+        pageToken: { type: 'string', description: '翻页令牌：上一次返回的 nextPageToken' },
+      },
+      required: [],
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['ok', 'message', 'count', 'memos'],
+        properties: {
+          ok: { type: 'boolean' },
+          message: { type: 'string' },
+          count: { type: 'number' },
+          memos: { type: 'array' },
+          nextPageToken: { type: 'string' },
+        },
+      },
+      render: (_args, value) => textBlocks(
+        value.ok
+          ? renderMemoList('memos 搜索结果', Array.isArray(value.memos) ? value.memos : [], value.nextPageToken)
+          : '[failed] ' + value.message,
+      ),
+    },
+    async execute(args) {
+      const query = typeof args?.query === 'string' ? args.query.trim() : ''
+      const tag = typeof args?.tag === 'string' ? args.tag.trim().replace(/^#+/, '') : ''
+      if (!query && !tag) {
+        return { ok: false, message: 'query 和 tag 至少提供一个。', count: 0, memos: [] }
+      }
+      try {
+        const connection = await requireConnection(ctx)
+        const parts = []
+        if (query) parts.push('content.contains("' + escapeCelString(query) + '")')
+        if (tag) parts.push('"' + escapeCelString(tag) + '" in tags')
+        const limit = Number.isFinite(Number(args?.limit)) && Number(args.limit) > 0
+          ? Math.min(Math.floor(Number(args.limit)), 50)
+          : 10
+        const data = await apiRequest(connection, 'GET', '/memos', {
+          query: {
+            pageSize: limit,
+            pageToken: typeof args?.pageToken === 'string' ? args.pageToken : '',
+            orderBy: 'create_time desc',
+            filter: parts.join(' && '),
+          },
+        })
+        const memos = (Array.isArray(data.memos) ? data.memos : []).map(mapMemo)
+        return {
+          ok: true,
+          message: '找到 ' + memos.length + ' 条笔记',
+          count: memos.length,
+          memos,
+          nextPageToken: typeof data.nextPageToken === 'string' ? data.nextPageToken : '',
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          message: String(error instanceof Error ? error.message : error),
+          count: 0,
+          memos: [],
+        }
+      }
+    },
+  }
+}
+
+/** memos_get — read one memo in full. */
+function memosGetTool(ctx) {
+  return {
+    name: 'memos_get',
+    description: '按 id 读取一条 memos 笔记的完整正文、标签、可见性和时间。搜索结果里的 id 直接传进来即可。',
+    parameters: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '笔记 id（搜索结果方括号里的值，不含 memos/ 前缀）' },
+      },
+      required: ['id'],
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['ok', 'message'],
+        properties: {
+          ok: { type: 'boolean' },
+          message: { type: 'string' },
+          memo: { type: 'object' },
+        },
+      },
+      render: (_args, value) => textBlocks(
+        value.ok
+          ? String(value.message || '')
+          : '[failed] ' + value.message,
+      ),
+    },
+    async execute(args) {
+      const id = typeof args?.id === 'string' ? args.id.trim() : ''
+      if (!id) return { ok: false, message: 'id 不能为空。' }
+      try {
+        const memo = await getMemo(await requireConnection(ctx), id)
+        const header = [
+          'id: ' + memo.id,
+          '创建: ' + (memo.createTime || ''),
+          '更新: ' + (memo.updateTime || ''),
+          '可见性: ' + memo.visibility,
+          memo.pinned ? '已置顶' : '',
+          memo.tags.length ? '标签: #' + memo.tags.join(' #') : '',
+        ].filter(Boolean).join('\n')
+        return { ok: true, message: header + '\n\n' + memo.content, memo }
+      } catch (error) {
+        return { ok: false, message: String(error instanceof Error ? error.message : error) }
+      }
+    },
+  }
+}
+
+/** memos_list — browse recent memos with pagination. */
+function memosListTool(ctx) {
+  return {
+    name: 'memos_list',
+    description: '按时间倒序列出最近修改的 memos 笔记，支持分页。返回摘要；需要完整正文时用 memos_get。',
+    parameters: {
+      type: 'object',
+      properties: {
+        limit: { type: 'number', description: '返回条数，默认 20，最大 100' },
+        pageToken: { type: 'string', description: '翻页令牌：上一次返回的 nextPageToken' },
+      },
+      required: [],
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['ok', 'message', 'count', 'memos'],
+        properties: {
+          ok: { type: 'boolean' },
+          message: { type: 'string' },
+          count: { type: 'number' },
+          memos: { type: 'array' },
+          nextPageToken: { type: 'string' },
+        },
+      },
+      render: (args, value) => textBlocks(
+        value.ok
+          ? renderMemoList('memos 最近笔记', Array.isArray(value.memos) ? value.memos : [], value.nextPageToken)
+          : '[failed] ' + value.message,
+      ),
+    },
+    async execute(args) {
+      try {
+        const connection = await requireConnection(ctx)
+        const limit = Number.isFinite(Number(args?.limit)) && Number(args.limit) > 0
+          ? Math.min(Math.floor(Number(args.limit)), 100)
+          : 20
+        const data = await apiRequest(connection, 'GET', '/memos', {
+          query: {
+            pageSize: limit,
+            pageToken: typeof args?.pageToken === 'string' ? args.pageToken : '',
+            orderBy: 'update_time desc',
+          },
+        })
+        const memos = (Array.isArray(data.memos) ? data.memos : []).map(mapMemo)
+        return {
+          ok: true,
+          message: '返回 ' + memos.length + ' 条笔记',
+          count: memos.length,
+          memos,
+          nextPageToken: typeof data.nextPageToken === 'string' ? data.nextPageToken : '',
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          message: String(error instanceof Error ? error.message : error),
+          count: 0,
+          memos: [],
+        }
+      }
+    },
+  }
+}
+
+/** memos_status — report whether the connection is configured, without the token. */
+function memosStatusTool(ctx) {
+  return {
+    name: 'memos_status',
+    description: '查看 memos 连接状态（是否已配置、服务器地址、令牌掩码）。不回显完整令牌。未配置时提示去 设置 → Memos 填写。',
+    parameters: { type: 'object', properties: {}, required: [] },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['configured', 'serverUrl', 'masked', 'source'],
+        properties: {
+          configured: { type: 'boolean' },
+          serverUrl: { type: 'string' },
+          masked: { type: 'string' },
+          source: { type: 'string' },
+        },
+      },
+      render: (_args, value) => textBlocks(
+        value.configured
+          ? 'memos 已配置：' + value.serverUrl + '（令牌 ' + value.masked + '，来源 ' + value.source + '）'
+          : 'memos 尚未配置。请在 DSH 设置 → Memos 中填写服务器地址和访问令牌。',
+      ),
+    },
+    async execute() {
+      const connection = await readConnection(ctx)
+      return viewOf(connection)
+    },
+  }
+}
+
 export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register(makeRoute(ctx)), 'dsh-memos-panel: routes')
+  ctx.effect(() => {
+    const tools = [
+      memosSearchTool(ctx),
+      memosGetTool(ctx),
+      memosListTool(ctx),
+      memosStatusTool(ctx),
+    ]
+    const disposers = tools.map((tool) => ctx.tools.register(tool))
+    return () => {
+      for (const dispose of disposers) dispose()
+    }
+  }, 'dsh-memos-panel: agent tools')
 }
