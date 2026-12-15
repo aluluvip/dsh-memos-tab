@@ -39,7 +39,7 @@ dsh plugin --profile web add github:aluluvip/dsh-memos-tab
 
 ## 使用
 
-1. 在 DSH 插件管理页安装本目录（或通过插件管理器添加本地插件目录）。
+1. 按上面的「安装」一节装好并启用插件。
 2. 点击左侧边栏 **插件** 下方的 **Memos** 入口打开主面板；也可以在右侧边栏
    引导页点击 **Memos** 卡片，作为标签页打开。
 3. 如果之前配置过只读 `dsh-memos` 插件，面板会直接复用它的服务器地址和令牌；
@@ -86,6 +86,6 @@ Memos，不表示 Memos 官方出品或背书。Memos 的名称和标识相关�
 「公开」「受保护」可见性和置顶标记使用的 earth、users、bookmark，以及搜索框的
 search 图标取自 lucide（https://lucide.dev，ISC 许可），原始路径未作修改。
 
-市场图标（`assets/icon-180.png`）由两部分合成：Memos 官方 `mark-small.svg`
-与 DeepSeek 鲸鱼标识（取自 DSH 自带 `FishLogo` 的公开路径）。仅用于标识本插件
-同时对接 Memos 与运行在 DeepSeek Harness 上，不表示双方官方出品或背书。
+市场图标（`assets/icon-180.png`）是参考 Memos 标识与 DeepSeek 鲸鱼标识自制的
+组合图，并带有「Memos」字样。仅用于标识本插件同时对接 Memos 与运行在
+DeepSeek Harness 上，不表示双方官方出品或背书。
