@@ -728,8 +728,11 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
       }
       if (kind === 'public') {
         return h('svg', common,
-          h('circle', { cx: '12', cy: '12', r: '8.5' }),
-          h('path', { d: 'M3.5 12h17M12 3.5c2.6 2.4 4 5.2 4 8.5s-1.4 6.1-4 8.5c-2.6-2.4-4-5.2-4-8.5s1.4-6.1 4-8.5z' })
+          // lucide "earth" (ISC), used verbatim for the public visibility glyph.
+          h('path', { d: 'M21.54 15H17a2 2 0 0 0-2 2v4.54' }),
+          h('path', { d: 'M7 3.34V5a3 3 0 0 0 3 3a2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17' }),
+          h('path', { d: 'M11 21.95V18a2 2 0 0 0-2-2a2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05' }),
+          h('circle', { cx: '12', cy: '12', r: '10' })
         )
       }
       if (kind === 'space') {
