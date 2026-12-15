@@ -311,6 +311,15 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-vis-select-wrap{position:relative;display:inline-flex;align-items:center}
 .dmp-vis-select-icon{position:absolute;left:8px;display:inline-flex;pointer-events:none}
 .dmp-vis-select{padding-left:30px}
+/* Custom visibility dropdown: native <option> cannot render icons. */
+.dmp-vis-menu{position:relative;display:inline-flex}
+.dmp-vis-trigger{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer}
+.dmp-vis-trigger:hover{background:var(--dsw-alias-bg-layer-1)}
+.dmp-vis-trigger:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.dmp-vis-pop{position:absolute;top:calc(100% + 4px);left:0;z-index:20;min-width:120px;padding:4px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.dmp-vis-opt{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;text-align:left;cursor:pointer}
+.dmp-vis-opt:hover,.dmp-vis-opt[data-active='true']{background:var(--dsw-alias-bg-layer-2)}
+.dmp-vis-opt[data-selected='true']{color:var(--dsw-alias-state-business-primary)}
 .dmp-tab-title{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .dmp-tab-title-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmp-md{font-size:13px;line-height:1.6;color:var(--dsw-alias-label-primary);word-break:break-word}
@@ -1130,6 +1139,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
           const [confirmDelete, setConfirmDelete] = useState(false)
           const [notice, setNotice] = useState(null)
           const [expandedId, setExpandedId] = useState(null)
+          const [visOpen, setVisOpen] = useState(false)
           const noticeNonce = useRef(0)
 
           /**
@@ -1286,6 +1296,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
             const requestId = ++editorRequestId.current
             setNotice(null)
             setConfirmDelete(false)
+            setVisOpen(false)
             setView('edit')
             setEditorLoading(true)
             setEditing({ id, content: '', visibility: 'PRIVATE', pinned: false, updatedAt: '' })
@@ -1319,6 +1330,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
             const value = { id: null, content: '', visibility: 'PRIVATE', pinned: false, updatedAt: '' }
             setNotice(null)
             setConfirmDelete(false)
+            setVisOpen(false)
             setEditorLoading(false)
             setEditing(value)
             setOriginal({ ...value })
@@ -1642,24 +1654,52 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                 h('div', { className: 'dmp-row' },
                   h('label', { className: 'dmp-field dmp-field-inline' },
                     h('span', { className: 'dmp-label' }, t('visibility')),
-                    h('span', { className: 'dmp-vis-select-wrap' },
-                      h('span', {
-                        className: 'dmp-vis-select-icon',
-                        style: { color: visMeta.color },
-                      }, h(VisibilityIcon, { kind: visMeta.key, size: 16 })),
-                      h('select', {
-                        className: 'dmp-select dmp-vis-select',
-                        value: editing.visibility,
+                    h('span', {
+                      className: 'dmp-vis-menu',
+                      onBlur: (event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) setVisOpen(false)
+                      },
+                    },
+                      h('button', {
+                        type: 'button',
+                        className: 'dmp-vis-trigger',
                         disabled: saving,
-                        onChange: (event) => {
-                          setEditing({ ...editing, visibility: event.target.value })
-                          setConfirmDelete(false)
-                          clearSuccessNotice()
-                        },
-                      }, VIS_OPTIONS.filter((value) =>
-                        value !== 'SPACE' || editing.visibility === 'SPACE'
-                      ).map((value) =>
-                        h('option', { key: value, value }, t('visibility.' + value.toLowerCase()))))
+                        'aria-haspopup': 'listbox',
+                        'aria-expanded': visOpen ? 'true' : 'false',
+                        onClick: () => setVisOpen((open) => !open),
+                      },
+                        h('span', { style: { color: visMeta.color, display: 'inline-flex' } },
+                          h(VisibilityIcon, { kind: visMeta.key, size: 15 })),
+                        h('span', null, t('visibility.' + visMeta.key)),
+                        h('span', { 'aria-hidden': true }, '▾')
+                      ),
+                      visOpen
+                        ? h('span', { className: 'dmp-vis-pop', role: 'listbox' },
+                            VIS_OPTIONS.filter((value) =>
+                              value !== 'SPACE' || editing.visibility === 'SPACE'
+                            ).map((value) => {
+                              const meta = visibilityMeta(value)
+                              return h('button', {
+                                key: value,
+                                type: 'button',
+                                className: 'dmp-vis-opt',
+                                role: 'option',
+                                'aria-selected': editing.visibility === value ? 'true' : 'false',
+                                'data-selected': editing.visibility === value ? 'true' : 'false',
+                                onClick: () => {
+                                  setEditing({ ...editing, visibility: value })
+                                  setConfirmDelete(false)
+                                  clearSuccessNotice()
+                                  setVisOpen(false)
+                                },
+                              },
+                                h('span', { style: { color: meta.color, display: 'inline-flex' } },
+                                  h(VisibilityIcon, { kind: meta.key, size: 15 })),
+                                h('span', null, t('visibility.' + meta.key))
+                              )
+                            })
+                          )
+                        : null
                     )
                   ),
                   h('label', { className: 'dmp-check' },
