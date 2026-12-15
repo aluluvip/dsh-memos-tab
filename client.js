@@ -215,16 +215,18 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-item .dmp-md-h1,.dmp-item .dmp-md-h2{font-size:14px}
 .dmp-item .dmp-md-pre pre{max-height:none}
 .dmp-item .dmp-md-img{max-height:240px;object-fit:contain}
-.dmp-tags{display:flex;flex-wrap:wrap;gap:6px}
+.dmp-tags{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px}
 /* Capsule tags matching the memos web app: blue ink on a blue tint inside a
    blue hairline, with fully round left and right caps.
    The brand-primary token is near-black in light mode and near-white in dark
    mode (it is the product ink, not an accent), so the accent uses the theme's
    link blue, which stays blue in both modes.
-   Geometry keeps the curve on device pixels: the 10px radius is exactly half
-   the 20px box (border-box), so both caps are true semicircles, and the 1px
-   stroke sits on that same even boundary instead of straddling a half pixel. */
-.dmp-tag{display:inline-flex;align-items:center;box-sizing:border-box;height:20px;padding:0 9px;border:1px solid var(--dsw-alias-link);border-radius:10px;background:color-mix(in srgb, var(--dsw-alias-link) 10%, transparent);color:var(--dsw-alias-link);font-size:11px;line-height:18px;white-space:nowrap}
+   The radius is deliberately far larger than the box instead of exactly half
+   of 20px: a large radius is clamped by the browser to half the shorter side,
+   so the caps stay true semicircles even when line-height, a taller font, or
+   flex stretching changes the rendered height. An exact 10px only works while
+   the height really is 20px, and falls back to straight sides otherwise. */
+.dmp-tag{display:inline-flex;align-items:center;flex:0 0 auto;box-sizing:border-box;height:20px;padding:0 9px;border:1px solid var(--dsw-alias-link);border-radius:999px;background:color-mix(in srgb, var(--dsw-alias-link) 10%, transparent);color:var(--dsw-alias-link);font-size:11px;line-height:18px;white-space:nowrap}
 .dmp-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:32px 16px;color:var(--dsw-alias-label-secondary);text-align:center;font-size:12.5px}
 .dmp-error-text{color:var(--dsw-alias-state-error-primary);word-break:break-word}
 .dmp-footer{display:flex;justify-content:center;padding:0 12px 10px;flex:0 0 auto}
