@@ -93,6 +93,8 @@ window.__ModuleLoader__.load({
       'content': '内容',
       'contentPlaceholder': '写点什么…',
       'markdownHint': '支持 Markdown：标题、列表、代码块、引用、链接。',
+      'copyCode': '复制代码',
+      'copied': '已复制',
       'emptyMemo': '（空笔记）',
       'emptyContent': '内容不能为空。',
       'visibility': '可见性',
@@ -156,6 +158,8 @@ window.__ModuleLoader__.load({
       'content': 'Content',
       'contentPlaceholder': 'Write something…',
       'markdownHint': 'Markdown supported: headings, lists, code blocks, quotes, links.',
+      'copyCode': 'Copy code',
+      'copied': 'Copied',
       'emptyMemo': '(empty memo)',
       'emptyContent': 'Content cannot be empty.',
       'visibility': 'Visibility',
@@ -338,7 +342,12 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-md-list li{margin:2px 0}
 .dmp-md-quote{margin:0 0 8px;padding:2px 0 2px 10px;border-left:3px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary)}
 .dmp-md-hr{border:none;border-top:1px solid var(--dsw-alias-border-l1);margin:12px 0}
-.dmp-md-pre{margin:0 0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);overflow:hidden}
+.dmp-md-pre{position:relative;margin:0 0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);overflow:hidden}
+.dmp-md-copy{position:absolute;top:6px;right:6px;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);cursor:pointer;opacity:0;transition:opacity .12s}
+.dmp-md-pre:hover .dmp-md-copy,.dmp-md-copy:focus-visible,.dmp-md-copy[data-copied='true']{opacity:1}
+.dmp-md-copy:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}
+.dmp-md-copy[data-copied='true']{color:var(--dsw-alias-state-success-primary)}
+.dmp-md-copy:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 /* Light theme: code blocks use a soft off-white greenish tint (#fafbf8).
    Dark mode keeps the host's layer colour via a scoped override below. */
 .dmp-md-pre{background:oklch(98.65% 0.0041 121.56)}
@@ -652,17 +661,61 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
     }
 
     /** Render one block list to React nodes. */
-    function renderBlocks(blocks, keyBase) {
+    /** A code block with an icon-only copy button in its top-right corner. */
+    function CodeBlock(props) {
+      const [copied, setCopied] = useState(false)
+      const timerRef = useRef(null)
+      useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current) }, [])
+
+      async function copy() {
+        const text = String(props.text || '')
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text)
+          } else {
+            const ta = document.createElement('textarea')
+            ta.value = text
+            ta.style.position = 'fixed'
+            ta.style.opacity = '0'
+            document.body.appendChild(ta)
+            ta.select()
+            document.execCommand('copy')
+            ta.remove()
+          }
+          setCopied(true)
+          if (timerRef.current) clearTimeout(timerRef.current)
+          timerRef.current = setTimeout(() => setCopied(false), 1600)
+        } catch { /* clipboard denied: leave the button unchanged */ }
+      }
+
+      return h('div', { className: 'dmp-md-pre' },
+        h('button', {
+          type: 'button',
+          className: 'dmp-md-copy',
+          title: copied ? props.copiedLabel : props.copyLabel,
+          'aria-label': props.copyLabel,
+          'data-copied': copied ? 'true' : 'false',
+          onClick: copy,
+        }, copied ? h(CheckIcon, { size: 14 }) : h(CopyIcon, { size: 14 })),
+        props.lang ? h('div', { className: 'dmp-md-lang' }, props.lang) : null,
+        h('pre', null, h('code', null, props.text))
+      )
+    }
+
+    function renderBlocks(blocks, keyBase, labels) {
       return blocks.map((block, index) => {
         const key = keyBase + '-b' + index
         if (block.type === 'image') {
           return h(MarkdownImage, { key, src: block.src, alt: block.alt })
         }
         if (block.type === 'code') {
-          return h('div', { key, className: 'dmp-md-pre' },
-            block.lang ? h('div', { className: 'dmp-md-lang' }, block.lang) : null,
-            h('pre', null, h('code', null, block.text))
-          )
+          return h(CodeBlock, {
+            key,
+            text: block.text,
+            lang: block.lang,
+            copyLabel: labels?.copyLabel || 'Copy',
+            copiedLabel: labels?.copiedLabel || 'Copied',
+          })
         }
         if (block.type === 'heading') {
           const level = Math.min(6, Math.max(1, block.level))
@@ -671,7 +724,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
         }
         if (block.type === 'hr') return h('hr', { key, className: 'dmp-md-hr' })
         if (block.type === 'quote') {
-          return h('blockquote', { key, className: 'dmp-md-quote' }, ...renderBlocks(block.items, key))
+          return h('blockquote', { key, className: 'dmp-md-quote' }, ...renderBlocks(block.items, key, labels))
         }
         if (block.type === 'list') {
           const tag = block.ordered ? 'ol' : 'ul'
@@ -795,7 +848,10 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
           props.placeholder || '')
       }
       return h('div', { className: 'dmp-md' + (props.clamp ? ' dmp-md-clamp' : '') },
-        ...renderBlocks(parseMarkdownBlocks(text), props.keyBase || 'md'))
+        ...renderBlocks(parseMarkdownBlocks(text), props.keyBase || 'md', {
+          copyLabel: props.copyLabel,
+          copiedLabel: props.copiedLabel,
+        }))
     }
 
     /** How tall a collapsed memo block may grow before it clips. */
@@ -1076,6 +1132,45 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
       },
         h('path', { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z' }),
         h('path', { d: 'M14 2v6h6' })
+      )
+    }
+
+    /** lucide "copy" (ISC), for the code-block copy button. */
+    function CopyIcon(props) {
+      const size = props && typeof props.size === 'number' ? props.size : 14
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      },
+        h('rect', { x: '9', y: '9', width: '13', height: '13', rx: '2' }),
+        h('path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' })
+      )
+    }
+
+    /** lucide "check" (ISC), shown briefly after a successful copy. */
+    function CheckIcon(props) {
+      const size = props && typeof props.size === 'number' ? props.size : 14
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 2,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      },
+        h('path', { d: 'M20 6 9 17l-5-5' })
       )
     }
 
@@ -1476,6 +1571,8 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                           text: memo.content,
                           keyBase: 'item-' + memo.id,
                           placeholder: t('emptyMemo'),
+                          copyLabel: t('copyCode'),
+                          copiedLabel: t('copied'),
                         })
                       : h('span', { className: 'dmp-md dmp-md-empty' }, t('emptyMemo')),
                     h(AttachmentStrip, { attachments, text: memo.content, keyBase: 'item-att-' + memo.id })
