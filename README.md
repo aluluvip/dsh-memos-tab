@@ -85,3 +85,7 @@ Memos，不表示 Memos 官方出品或背书。Memos 的名称和标识相关�
 
 「公开」「受保护」可见性和置顶标记使用的 earth、users、bookmark 图标取自
 lucide（https://lucide.dev，ISC 许可），原始路径未作修改。
+
+市场图标（`assets/icon-180.png`）由两部分合成：Memos 官方 `mark-small.svg`
+与 DeepSeek 鲸鱼标识（取自 DSH 自带 `FishLogo` 的公开路径）。仅用于标识本插件
+同时对接 Memos 与运行在 DeepSeek Harness 上，不表示双方官方出品或背书。
