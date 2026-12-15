@@ -192,16 +192,16 @@ window.__ModuleLoader__.load({
 /* Match the host's own file cards (deliverables / changed files): a soft grey
    raised surface about rgb(244,244,244) on a near-white page. Dark mode needs
    the light-ink mix instead, since the host greys there are much darker. */
-.dmp-item{display:flex;flex-direction:column;gap:5px;width:100%;padding:9px 11px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg,8px);background:color-mix(in srgb, var(--dsw-alias-label-primary) 4.5%, var(--dsw-alias-bg-base));color:inherit;font:inherit;text-align:left;cursor:pointer}
+.dmp-item{display:flex;flex-direction:column;gap:6px;width:100%;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:color-mix(in srgb, var(--dsw-alias-label-primary) 4.5%, var(--dsw-alias-bg-base));color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
 .dmp-item:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 9%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l3)}
-body[data-ds-dark-theme] .dmp-item{background:color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-bg-base));border-width:1px;border-color:var(--dsw-alias-border-l3)}
+body[data-ds-dark-theme] .dmp-item{background:color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l3)}
 body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 16%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l4)}
 .dmp-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .dmp-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary)}
 .dmp-item-date{white-space:nowrap}
 .dmp-badge{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:9px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .dmp-badge-pin{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
-.dmp-item-main{display:flex;flex-direction:column;gap:5px;min-width:0;cursor:pointer;outline:none}
+.dmp-item-main{display:flex;flex-direction:column;gap:6px;min-width:0;cursor:pointer;outline:none}
 .dmp-item-main:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;border-radius:6px}
 .dmp-item-body{display:block;min-width:0}
 .dmp-clamp{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -216,12 +216,11 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-item .dmp-md-pre pre{max-height:none}
 .dmp-item .dmp-md-img{max-height:240px;object-fit:contain}
 .dmp-tags{display:flex;flex-wrap:wrap;gap:6px}
-/* Pill badges, like the host's own chips: full radius, hairline brand border,
-   brand ink, and no fill so they read as labels rather than buttons.
-   Heights, radii, and font sizes stay whole pixels and the border is counted
-   inside the height: a 19px pill gives a 9.5px corner, which leaves the curve
-   and the 1px stroke straddling device pixels and the edge looks frayed. */
-.dmp-tag{display:inline-flex;align-items:center;box-sizing:border-box;height:20px;padding:0 9px;border:1px solid var(--dsw-alias-brand-primary);border-radius:10px;background:transparent;color:var(--dsw-alias-brand-primary);font-size:11px;line-height:18px;white-space:nowrap}
+/* Capsule tags matching the memos web app: a settled tinted fill with the
+   brand ink, no stroke. Every value is a whole pixel and the radius equals half
+   the height, so the curve lands on device pixels instead of straddling them —
+   a hairline border on a fractional-height pill is what looked frayed. */
+.dmp-tag{display:inline-flex;align-items:center;box-sizing:border-box;height:20px;padding:0 10px;border:0;border-radius:10px;background:color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);color:var(--dsw-alias-brand-primary);font-size:11px;line-height:20px;white-space:nowrap}
 .dmp-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:32px 16px;color:var(--dsw-alias-label-secondary);text-align:center;font-size:12.5px}
 .dmp-error-text{color:var(--dsw-alias-state-error-primary);word-break:break-word}
 .dmp-footer{display:flex;justify-content:center;padding:0 12px 10px;flex:0 0 auto}
