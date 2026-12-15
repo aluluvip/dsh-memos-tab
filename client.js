@@ -179,7 +179,7 @@ window.__ModuleLoader__.load({
    in light mode and would not read as an action. label-primary-foreground is
    white over blue in light mode and dark ink over blue in dark mode, which
    reads better on the lighter dark-mode blue than white did. */
-.dmp-btn-new{background:var(--dsw-alias-state-business-primary);border-color:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-label-primary-foreground);font-weight:600}
+.dmp-btn-new{background:var(--dsw-alias-state-business-primary);border-color:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-label-primary-foreground)}
 .dmp-btn-new:hover{background:color-mix(in srgb, var(--dsw-alias-state-business-primary) 88%, var(--dsw-alias-label-primary));border-color:color-mix(in srgb, var(--dsw-alias-state-business-primary) 88%, var(--dsw-alias-label-primary));opacity:1}
 .dmp-btn-icon{gap:5px}
 .dmp-btn-back{background:transparent;border-color:transparent;color:var(--dsw-alias-link);padding-left:6px}
