@@ -199,7 +199,7 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .dmp-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary)}
 .dmp-item-date{white-space:nowrap}
-.dmp-badge{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:9px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
+.dmp-badge{display:inline-flex;align-items:center;box-sizing:border-box;height:18px;padding:0 7px;border-radius:999px;corner-shape:round;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .dmp-badge-pin{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
 .dmp-item-main{display:flex;flex-direction:column;gap:6px;min-width:0;cursor:pointer;outline:none}
 .dmp-item-main:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;border-radius:6px}
@@ -221,12 +221,12 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
    The brand-primary token is near-black in light mode and near-white in dark
    mode (it is the product ink, not an accent), so the accent uses the theme's
    link blue, which stays blue in both modes.
-   The radius is deliberately far larger than the box instead of exactly half
-   of 20px: a large radius is clamped by the browser to half the shorter side,
-   so the caps stay true semicircles even when line-height, a taller font, or
-   flex stretching changes the rendered height. An exact 10px only works while
-   the height really is 20px, and falls back to straight sides otherwise. */
-.dmp-tag{display:inline-flex;align-items:center;flex:0 0 auto;box-sizing:border-box;height:20px;padding:0 9px;border:1px solid var(--dsw-alias-link);border-radius:999px;background:color-mix(in srgb, var(--dsw-alias-link) 10%, transparent);color:var(--dsw-alias-link);font-size:11px;line-height:18px;white-space:nowrap}
+   Two things are needed for round caps. The radius is far larger than the box
+   so the browser clamps it to half the shorter side at any rendered height,
+   and corner-shape round undoes the theme's global superellipse curvature,
+   which otherwise squares a capsule's ends off. The theme's own stylesheet
+   states this pairing rule for every uncapped radius. */
+.dmp-tag{display:inline-flex;align-items:center;flex:0 0 auto;box-sizing:border-box;height:20px;padding:0 9px;border:1px solid var(--dsw-alias-link);border-radius:999px;corner-shape:round;background:color-mix(in srgb, var(--dsw-alias-link) 10%, transparent);color:var(--dsw-alias-link);font-size:11px;line-height:18px;white-space:nowrap}
 .dmp-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:32px 16px;color:var(--dsw-alias-label-secondary);text-align:center;font-size:12.5px}
 .dmp-error-text{color:var(--dsw-alias-state-error-primary);word-break:break-word}
 .dmp-footer{display:flex;justify-content:center;padding:0 12px 10px;flex:0 0 auto}
