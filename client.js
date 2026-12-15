@@ -99,6 +99,9 @@ window.__ModuleLoader__.load({
       'openLinkedMemo': '打开引用的笔记',
       'linkedMemo': '查看关联笔记',
       'linkedMemoUnavailable': '关联笔记不可用（缺少笔记 id）',
+      'previewTitle': '笔记预览',
+      'previewUnavailable': '笔记不可用',
+      'edit': '编辑',
       'reference': '引用',
       'referenced': '被引用',
       'emptyMemo': '（空笔记）',
@@ -172,6 +175,9 @@ window.__ModuleLoader__.load({
       'openLinkedMemo': 'Open the linked memo',
       'linkedMemo': 'View linked memo',
       'linkedMemoUnavailable': 'Linked memo unavailable (missing id)',
+      'previewTitle': 'Memo preview',
+      'previewUnavailable': 'Memo unavailable',
+      'edit': 'Edit',
       'reference': 'Reference',
       'referenced': 'Referenced by',
       'emptyMemo': '(empty memo)',
@@ -326,6 +332,8 @@ a.dmp-location:hover{color:var(--dsw-alias-link);opacity:1;text-decoration:under
 /* Focus matches the search field: border colour only, no outer ring. */
 .dmp-textarea:focus{border-color:var(--dsw-alias-state-business-primary);outline:none}
 .dmp-editor{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px}
+.dmp-preview-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary)}
+.dmp-preview-body{display:flex;flex-direction:column;gap:6px;padding-top:2px}
 .dmp-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .dmp-select{height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;outline:none}
 .dmp-select:focus{border-color:var(--dsw-alias-brand-primary);outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
@@ -1341,6 +1349,8 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
           const [queryInput, setQueryInput] = useState('')
           const [activeQuery, setActiveQuery] = useState('')
           const [editing, setEditing] = useState(null)
+          const [preview, setPreview] = useState(null)
+          const [previewLoading, setPreviewLoading] = useState(false)
           const [original, setOriginal] = useState(null)
           const [editorLoading, setEditorLoading] = useState(false)
           const [saving, setSaving] = useState(false)
@@ -1543,6 +1553,40 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
             }
           }
 
+          /** Open a linked memo in a read-only preview page (not the editor). */
+          async function openPreview(id) {
+            if (!id) return
+            const requestId = ++editorRequestId.current
+            setNotice(null)
+            setConfirmDelete(false)
+            setPreviewLoading(true)
+            setPreview(null)
+            setView('preview')
+            try {
+              const memo = await api.get(id)
+              if (requestId !== editorRequestId.current) return
+              setPreview({
+                id: memo.id,
+                content: memo.content || '',
+                visibility: memo.visibility || 'PRIVATE',
+                pinned: memo.pinned === true,
+                space: memo.space || '',
+                tags: Array.isArray(memo.tags) ? memo.tags : [],
+                attachments: Array.isArray(memo.attachments) ? memo.attachments : [],
+                references: Array.isArray(memo.references) ? memo.references : [],
+                location: memo.location || null,
+                createTime: memo.createTime || '',
+                updateTime: memo.updateTime || '',
+              })
+            } catch (error) {
+              if (requestId !== editorRequestId.current) return
+              setView('list')
+              setNotice({ tone: 'error', text: errorText(error) })
+            } finally {
+              if (requestId === editorRequestId.current) setPreviewLoading(false)
+            }
+          }
+
           function newMemo() {
             editorRequestId.current += 1
             const value = { id: null, content: '', visibility: 'PRIVATE', pinned: false, space: '', updatedAt: '' }
@@ -1732,7 +1776,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                             event.stopPropagation()
                             event.preventDefault()
                             if (ref.name) {
-                              void openMemo(ref.name)
+                              void openPreview(ref.name)
                             } else {
                               showNotice({ tone: 'error', text: t('linkedMemoUnavailable') })
                             }
@@ -1881,6 +1925,100 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                 : null,
               h('div', { className: 'dmp-body' }, body)
             )
+          }
+
+          /** Read-only view for a linked memo, with a button to edit it. */
+          function renderPreview() {
+            const toolbar = h('div', { className: 'dmp-toolbar' },
+              h('div', { className: 'dmp-title-row' },
+                h('button', {
+                  className: 'dmp-btn dmp-btn-back',
+                  type: 'button',
+                  onClick: backToList,
+                  disabled: saving,
+                },
+                  h(BackIcon, { size: 14 }),
+                  h('span', null, t('back'))
+                ),
+                h('h2', { className: 'dmp-title' }, t('previewTitle')),
+                h('button', {
+                  className: 'dmp-btn dmp-btn-primary',
+                  type: 'button',
+                  onClick: () => { if (preview?.id) void openMemo(preview.id) },
+                  disabled: saving || !preview,
+                }, t('edit'))
+              )
+            )
+            let body
+            if (previewLoading) {
+              body = loadingCenter()
+            } else if (!preview) {
+              body = center(h('span', null, t('previewUnavailable')))
+            } else {
+              const tags = Array.isArray(preview.tags) ? preview.tags : []
+              const attachments = Array.isArray(preview.attachments) ? preview.attachments : []
+              const space = preview.space
+                ? spaces.find((item) => item.name === preview.space || item.id === preview.space)
+                : null
+              const visMeta = visibilityMeta(preview.visibility)
+              body = h('div', { className: 'dmp-editor' },
+                h('div', { className: 'dmp-preview-meta' },
+                  h('span', { className: 'dmp-item-date' }, formatDate(preview.createTime || preview.updateTime)),
+                  space
+                    ? h('span', { className: 'dmp-space-tag', title: space.description || space.title },
+                        h(LucideNodeIcon, { nodes: space.iconNodes, size: 12 }),
+                        h('span', null, space.title))
+                    : null,
+                  h('span', { className: 'dmp-vis', style: { color: visMeta.color }, title: t('visibility.' + visMeta.key) },
+                    h(VisibilityIcon, { kind: visMeta.key, size: 14 })),
+                  preview.pinned ? h('span', { className: 'dmp-pin-btn-active', style: { display: 'inline-flex' } }, h(PinIcon, { size: 14 })) : null
+                ),
+                tags.length
+                  ? h('span', { className: 'dmp-tags' },
+                      tags.map((tag) => h('span', { key: String(tag), className: 'dmp-tag' }, '#' + String(tag))))
+                  : null,
+                h('div', { className: 'dmp-preview-body' },
+                  preview.content && preview.content.trim()
+                    ? h(MarkdownBody, {
+                        text: preview.content,
+                        keyBase: 'preview-' + preview.id,
+                        placeholder: t('emptyMemo'),
+                        copyLabel: t('copyCode'),
+                        copiedLabel: t('copied'),
+                      })
+                    : h('span', { className: 'dmp-md dmp-md-empty' }, t('emptyMemo')),
+                  h(AttachmentStrip, { attachments, text: preview.content, keyBase: 'preview-att-' + preview.id })
+                ),
+                Array.isArray(preview.references) && preview.references.length
+                  ? h('div', { className: 'dmp-refs' },
+                      preview.references.map((ref) => {
+                        const incoming = ref.direction === 'incoming'
+                        return h('button', {
+                          key: 'prev-ref-' + (incoming ? 'in-' : 'out-') + ref.name,
+                          type: 'button',
+                          className: 'dmp-ref',
+                          title: t('openLinkedMemo'),
+                          onClick: (event) => {
+                            event.stopPropagation()
+                            event.preventDefault()
+                            if (ref.name) void openPreview(ref.name)
+                          },
+                        },
+                          incoming ? h(RepliedIcon, { size: 13 }) : h(LinkIcon, { size: 13 }),
+                          h('span', { className: 'dmp-ref-title' }, ref.title || t('linkedMemo')),
+                          h('span', { className: 'dmp-ref-label' }, incoming ? t('referenced') : t('reference'))
+                        )
+                      })
+                    )
+                  : null,
+                preview.location?.placeholder
+                  ? h('div', { className: 'dmp-location' },
+                      h(MapPinIcon, { size: 13 }),
+                      h('span', { className: 'dmp-location-text' }, preview.location.placeholder))
+                  : null
+              )
+            }
+            return h('div', { className: rootClass }, toolbar, noticeElement, body)
           }
 
           function renderEditor() {
@@ -2128,6 +2266,8 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
             current = renderUnconfigured()
           } else if (view === 'edit') {
             current = renderEditor()
+          } else if (view === 'preview') {
+            current = renderPreview()
           } else {
             current = renderList()
           }
