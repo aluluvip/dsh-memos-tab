@@ -63,8 +63,6 @@ window.__ModuleLoader__.load({
       'cancel': '取消',
       'content': '内容',
       'contentPlaceholder': '写点什么…',
-      'write': '编写',
-      'preview': '预览',
       'markdownHint': '支持 Markdown：标题、列表、代码块、引用、链接。',
       'emptyMemo': '（空笔记）',
       'emptyContent': '内容不能为空。',
@@ -124,8 +122,6 @@ window.__ModuleLoader__.load({
       'cancel': 'Cancel',
       'content': 'Content',
       'contentPlaceholder': 'Write something…',
-      'write': 'Write',
-      'preview': 'Preview',
       'markdownHint': 'Markdown supported: headings, lists, code blocks, quotes, links.',
       'emptyMemo': '(empty memo)',
       'emptyContent': 'Content cannot be empty.',
@@ -280,14 +276,6 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-md-img-fallback a{color:var(--dsw-alias-link)}
 .dmp-md-imgs{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .dmp-md-imgs .dmp-md-img-wrap{margin:0}
-.dmp-preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.dmp-tabs{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.dmp-tab{height:26px;padding:0 10px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;cursor:pointer}
-.dmp-tab:hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}
-.dmp-tab:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
-.dmp-tab-on{background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary);font-weight:600}
-.dmp-tabs-hint{margin-left:auto;text-align:right}
-.dmp-preview{width:100%;min-height:200px;max-height:60vh;overflow:auto;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-base)}
 .dmp-page{padding-top:28px;background:var(--dsw-alias-bg-base)}
 html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-top-clearance,0px))}
 .dmp-page .dmp-toolbar{width:100%;max-width:960px;margin:0 auto;padding:0 clamp(24px,4vw,48px) 14px;gap:12px}
@@ -815,7 +803,6 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
           const [editorLoading, setEditorLoading] = useState(false)
           const [saving, setSaving] = useState(false)
           const [confirmDelete, setConfirmDelete] = useState(false)
-          const [editorTab, setEditorTab] = useState('write')
           const [notice, setNotice] = useState(null)
           const [expandedId, setExpandedId] = useState(null)
           const noticeNonce = useRef(0)
@@ -952,7 +939,6 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
             const requestId = ++editorRequestId.current
             setNotice(null)
             setConfirmDelete(false)
-            setEditorTab('preview')
             setView('edit')
             setEditorLoading(true)
             setEditing({ id, content: '', visibility: 'PRIVATE', pinned: false, updatedAt: '' })
@@ -986,7 +972,6 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
             const value = { id: null, content: '', visibility: 'PRIVATE', pinned: false, updatedAt: '' }
             setNotice(null)
             setConfirmDelete(false)
-            setEditorTab('write')
             setEditorLoading(false)
             setEditing(value)
             setOriginal({ ...value })
@@ -1251,47 +1236,22 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
               )
             } else {
               body = h('div', { className: 'dmp-editor' },
-                h('div', { className: 'dmp-tabs', role: 'tablist' },
-                  h('button', {
-                    className: 'dmp-tab' + (editorTab === 'write' ? ' dmp-tab-on' : ''),
-                    type: 'button',
-                    role: 'tab',
-                    'aria-selected': editorTab === 'write',
-                    onClick: () => setEditorTab('write'),
-                  }, t('write')),
-                  h('button', {
-                    className: 'dmp-tab' + (editorTab === 'preview' ? ' dmp-tab-on' : ''),
-                    type: 'button',
-                    role: 'tab',
-                    'aria-selected': editorTab === 'preview',
-                    onClick: () => setEditorTab('preview'),
-                  }, t('preview')),
-                  h('span', { className: 'dmp-hint dmp-tabs-hint' }, t('markdownHint'))
-                ),
                 h('label', { className: 'dmp-field' },
                   h('span', { className: 'dmp-label' }, t('content')),
-                  editorTab === 'write'
-                    ? h('textarea', {
-                        className: 'dmp-textarea',
-                        value: editing.content,
-                        rows: 14,
-                        autoFocus: true,
-                        disabled: saving,
-                        placeholder: t('contentPlaceholder'),
-                        onChange: (event) => {
-                          setEditing({ ...editing, content: event.target.value })
-                          setConfirmDelete(false)
-                          clearSuccessNotice()
-                        },
-                      })
-                    : h('div', { className: 'dmp-preview', role: 'tabpanel' },
-                        h(MarkdownBody, {
-                          text: editing.content,
-                          keyBase: 'preview-' + (editing.id || 'new'),
-                          placeholder: t('emptyMemo'),
-                        }),
-                        h(AttachmentStrip, { attachments: editing.attachments, keyBase: 'att-' + (editing.id || 'new') })
-                      )
+                  h('textarea', {
+                    className: 'dmp-textarea',
+                    value: editing.content,
+                    rows: 14,
+                    autoFocus: true,
+                    disabled: saving,
+                    placeholder: t('contentPlaceholder'),
+                    onChange: (event) => {
+                      setEditing({ ...editing, content: event.target.value })
+                      setConfirmDelete(false)
+                      clearSuccessNotice()
+                    },
+                  }),
+                  h('span', { className: 'dmp-hint' }, t('markdownHint'))
                 ),
                 h('div', { className: 'dmp-row' },
                   h('label', { className: 'dmp-field dmp-field-inline' },
