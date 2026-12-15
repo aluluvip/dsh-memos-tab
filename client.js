@@ -166,10 +166,14 @@ window.__ModuleLoader__.load({
 .dmp-title-row{display:flex;align-items:center;gap:8px;min-height:28px}
 .dmp-title{margin:0;font-size:14px;font-weight:600;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmp-search-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.dmp-search-field{position:relative;display:flex;align-items:center;flex:1 1 120px;min-width:0}
-.dmp-search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;line-height:0;color:var(--dsw-alias-label-tertiary);pointer-events:none}
+/* The search box is one bordered field with the glyph in normal flow, the same
+   arrangement as the host's SearchField: no absolute offset to misalign. */
+.dmp-search-field{display:flex;align-items:center;gap:6px;flex:1 1 120px;min-width:0;height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}
+.dmp-search-field:focus-within{border-color:var(--dsw-alias-state-business-primary)}
+.dmp-search-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;line-height:0;color:var(--dsw-alias-label-tertiary);pointer-events:none}
 .dmp-input{flex:1 1 120px;min-width:0;height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;outline:none}
-.dmp-search-field .dmp-input{flex:1 1 auto;padding-left:30px}
+.dmp-search-field .dmp-input{flex:1 1 auto;height:28px;width:0;padding:0;border:0;border-radius:0;background:transparent}
+.dmp-search-field .dmp-input:focus{outline:none;border-color:transparent}
 .dmp-input::placeholder{color:var(--dsw-alias-label-tertiary);opacity:1}
 /* Focus is a border-colour change only: no thick outer ring on the searching field. */
 .dmp-input:focus{border-color:var(--dsw-alias-state-business-primary);outline:none}
@@ -883,23 +887,23 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
       )
     }
 
-    /** Magnifier for the search input's leading glyph. */
+    /** lucide "search" (ISC): balanced circle plus a 45-degree handle. */
     function SearchIcon(props) {
       const size = props && typeof props.size === 'number' ? props.size : 14
       return h('svg', {
         width: size,
         height: size,
-        viewBox: '0 0 16 16',
+        viewBox: '0 0 24 24',
         fill: 'none',
         stroke: 'currentColor',
-        strokeWidth: 1.6,
+        strokeWidth: 1.8,
         strokeLinecap: 'round',
         strokeLinejoin: 'round',
         'aria-hidden': true,
         style: { display: 'inline-block', flex: '0 0 auto' },
       },
-        h('circle', { cx: 7, cy: 7, r: 4.4 }),
-        h('path', { d: 'M10.3 10.3 14 14' })
+        h('circle', { cx: 11, cy: 11, r: 8 }),
+        h('path', { d: 'm21 21-4.34-4.34' })
       )
     }
 
