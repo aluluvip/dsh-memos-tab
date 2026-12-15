@@ -201,7 +201,7 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-clamp{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dmp-clamp-body{overflow:hidden;min-width:0}
 .dmp-item-expanded .dmp-clamp-body{overflow:visible}
-.dmp-clamp-toggle{align-self:flex-start;height:24px;padding:0 8px;margin-top:2px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:transparent;color:var(--dsw-alias-brand-primary);font:inherit;font-size:12px;cursor:pointer}
+.dmp-clamp-toggle{align-self:center;height:24px;padding:0 10px;margin-top:4px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:transparent;color:var(--dsw-alias-brand-primary);font:inherit;font-size:12px;cursor:pointer}
 .dmp-clamp-toggle:hover{background:var(--dsw-alias-bg-layer-2)}
 .dmp-clamp-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .dmp-item .dmp-md{font-size:13px}
@@ -1049,7 +1049,12 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                   memo.pinned ? h('span', { className: 'dmp-badge dmp-badge-pin' }, t('pinned')) : null,
                   h(VisibilityBadge, { visibility: memo.visibility, t })
                 ),
-                h('span', { className: 'dmp-item-body' },
+                // Tags sit directly under the date line, above the content.
+                tags.length
+                  ? h('span', { className: 'dmp-tags' },
+                      tags.map((tag) => h('span', { key: String(tag), className: 'dmp-tag' }, '#' + String(tag))))
+                  : null,
+                h('div', { className: 'dmp-item-body' },
                   h(ClampedMarkdown, {
                     text: memo.content,
                     attachmentCount: attachments.length,
@@ -1069,11 +1074,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                     h(AttachmentStrip, { attachments, keyBase: 'item-att-' + memo.id })
                   )
                 )
-              ),
-              tags.length
-                ? h('span', { className: 'dmp-tags' },
-                    tags.map((tag) => h('span', { key: String(tag), className: 'dmp-tag' }, '#' + String(tag))))
-                : null
+              )
             )
           }
 
