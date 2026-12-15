@@ -172,6 +172,9 @@ window.__ModuleLoader__.load({
 .dmp-btn:disabled{opacity:.55;cursor:default}
 .dmp-btn-primary{background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));border-color:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));color:var(--dsw-alias-label-primary-foreground,var(--dsw-alias-bg-base))}
 .dmp-btn-primary:hover{background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));opacity:.88}
+.dmp-btn-back{background:transparent;border-color:transparent;color:var(--dsw-alias-link);padding-left:6px}
+.dmp-btn-back:hover{background:var(--dsw-alias-bg-layer-2)}
+.dmp-btn-back:disabled{opacity:.55;cursor:default}
 .dmp-btn-ghost{background:transparent;border-color:transparent}
 .dmp-btn-ghost:hover{background:var(--dsw-alias-bg-layer-2)}
 .dmp-btn-danger{background:transparent;border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}
@@ -777,6 +780,28 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
       )
     }
 
+    /** A left-pointing arrow for the back control. */
+    function BackIcon(props) {
+      const size = props && typeof props.size === 'number' ? props.size : 14
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 16 16',
+        fill: 'none',
+        className: props && props.className ? props.className : undefined,
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      },
+        h('path', {
+          d: 'M10 3.5 5.5 8 10 12.5',
+          stroke: 'currentColor',
+          strokeWidth: '1.6',
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        })
+      )
+    }
+
     return {
       inject: ['slots', 'locale', 'sidebarRightTabs'],
       apply(ctx) {
@@ -1211,11 +1236,14 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
             const toolbar = h('div', { className: 'dmp-toolbar' },
               h('div', { className: 'dmp-title-row' },
                 h('button', {
-                  className: 'dmp-btn dmp-btn-ghost',
+                  className: 'dmp-btn dmp-btn-back',
                   type: 'button',
                   onClick: backToList,
                   disabled: saving,
-                }, t('back')),
+                },
+                  h(BackIcon, { size: 14 }),
+                  h('span', null, t('back'))
+                ),
                 h('h2', { className: 'dmp-title' }, editing?.id ? t('editTitle') : t('newTitle')),
                 dirty ? h('span', { className: 'dmp-badge' }, t('unsaved')) : null,
                 h('button', {
@@ -1232,7 +1260,10 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
               body = loadingCenter()
             } else if (!editing) {
               body = center(
-                h('button', { className: 'dmp-btn', type: 'button', onClick: backToList }, t('back'))
+                h('button', { className: 'dmp-btn dmp-btn-back', type: 'button', onClick: backToList },
+                  h(BackIcon, { size: 14 }),
+                  h('span', null, t('back'))
+                )
               )
             } else {
               body = h('div', { className: 'dmp-editor' },
