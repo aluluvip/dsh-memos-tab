@@ -685,13 +685,26 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
     function AttachmentStrip(props) {
       const items = Array.isArray(props.attachments) ? props.attachments : []
       if (items.length === 0) return null
+      // An image inserted into the note body is also stored as a memo
+      // attachment. Skip those here so it is not shown twice; the body already
+      // renders it. Collect the ids the body references.
+      const inline = new Set()
+      const text = String(props.text || '')
+      const pattern = /\/file\/(attachments\/[\w-]+)/g
+      let match
+      while ((match = pattern.exec(text)) !== null) inline.add(match[1])
+      const visible = items.filter((item) => {
+        const name = String(item?.name || '')
+        return !inline.has(name)
+      })
+      if (visible.length === 0) return null
       return h('div', { className: 'dmp-md-imgs' },
-        items.map((item, index) => {
+        visible.map((item, index) => {
           const name = String(item?.name || '')
           if (!name) return null
           const filename = String(item?.filename || '')
           const type = String(item?.type || '')
-          const key = (props.keyBase || 'att') + '-' + index
+          const key = (props.keyBase || 'att') + '-' + name
           const src = '/api/dsh-memos-tab/attachment/' + encodeURIComponent(name)
             + (filename ? '?filename=' + encodeURIComponent(filename) : '')
           if (type.startsWith('image/')) {
@@ -1378,7 +1391,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                           placeholder: t('emptyMemo'),
                         })
                       : h('span', { className: 'dmp-md dmp-md-empty' }, t('emptyMemo')),
-                    h(AttachmentStrip, { attachments, keyBase: 'item-att-' + memo.id })
+                    h(AttachmentStrip, { attachments, text: memo.content, keyBase: 'item-att-' + memo.id })
                   )
                 )
               ),
