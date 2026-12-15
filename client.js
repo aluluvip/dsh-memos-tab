@@ -216,14 +216,15 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-item .dmp-md-pre pre{max-height:none}
 .dmp-item .dmp-md-img{max-height:240px;object-fit:contain}
 .dmp-tags{display:flex;flex-wrap:wrap;gap:6px}
-/* Capsule tags matching the memos web app: blue ink on a blue tint, no stroke.
+/* Capsule tags matching the memos web app: blue ink on a blue tint inside a
+   blue hairline, with fully round left and right caps.
    The brand-primary token is near-black in light mode and near-white in dark
    mode (it is the product ink, not an accent), so the accent uses the theme's
    link blue, which stays blue in both modes.
-   Every value is a whole pixel and the radius equals half the height, so the
-   curve lands on device pixels instead of straddling them: a hairline border
-   on a fractional-height pill is what looked frayed. */
-.dmp-tag{display:inline-flex;align-items:center;box-sizing:border-box;height:20px;padding:0 10px;border:0;border-radius:10px;background:color-mix(in srgb, var(--dsw-alias-link) 8%, transparent);color:var(--dsw-alias-link);font-size:11px;line-height:20px;white-space:nowrap}
+   Geometry keeps the curve on device pixels: the 10px radius is exactly half
+   the 20px box (border-box), so both caps are true semicircles, and the 1px
+   stroke sits on that same even boundary instead of straddling a half pixel. */
+.dmp-tag{display:inline-flex;align-items:center;box-sizing:border-box;height:20px;padding:0 9px;border:1px solid var(--dsw-alias-link);border-radius:10px;background:color-mix(in srgb, var(--dsw-alias-link) 10%, transparent);color:var(--dsw-alias-link);font-size:11px;line-height:18px;white-space:nowrap}
 .dmp-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:32px 16px;color:var(--dsw-alias-label-secondary);text-align:center;font-size:12.5px}
 .dmp-error-text{color:var(--dsw-alias-state-error-primary);word-break:break-word}
 .dmp-footer{display:flex;justify-content:center;padding:0 12px 10px;flex:0 0 auto}
