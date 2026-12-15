@@ -35,6 +35,8 @@ dsh plugin --profile web add github:aluluvip/dsh-memos-tab
   「展开全文 / 收起」按钮；同一时间只展开一条。
 - 连接信息在 **设置 → Memos** 中填写，支持保存并测试连接；面板内不再放置
   设置入口。
+- 「设置 → Memos」里有「在左侧栏显示 Memos 入口」开关：关闭后左侧栏不再
+  显示 Memos 入口，设置页和右侧栏标签页不受影响；选择会保存在浏览器本地。
 - 令牌只保存在本机 Host：优先写入 DSH 凭据库记录
   `dsh-memos-tab/connection`；未配置时会只读回退读取现有
   `dsh-memos` 插件的 `~/.dsh/dsh-memos.json`，无需重新填写。
@@ -43,7 +45,8 @@ dsh plugin --profile web add github:aluluvip/dsh-memos-tab
 
 1. 按上面的「安装」一节装好并启用插件。
 2. 点击左侧边栏 **插件** 下方的 **Memos** 入口打开主面板；也可以在右侧边栏
-   引导页点击 **Memos** 卡片，作为标签页打开。
+   引导页点击 **Memos** 卡片，作为标签页打开。左侧栏入口可在 **设置 → Memos**
+   里关闭。
 3. 如果之前配置过只读 `dsh-memos` 插件，面板会直接复用它的服务器地址和令牌；
    否则打开 **设置 → Memos**，填写服务器地址与访问令牌（在 memos 网页端
    「设置 → Access Tokens」创建），点「保存并测试」。

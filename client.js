@@ -39,6 +39,34 @@ window.__ModuleLoader__.load({
 
     const configRevision = createRevisionStore()
 
+    /**
+     * Whether the left-sidebar Memos entry is shown. Persisted in localStorage
+     * so the choice survives reloads; the sidebar slot is registered only while
+     * this is on, which removes the entry entirely rather than leaving a blank.
+     */
+    const SIDEBAR_ENTRY_KEY = 'dsh-memos-tab.sidebarEntry'
+    function createSidebarEntryStore() {
+      let shown = true
+      try {
+        const raw = localStorage.getItem(SIDEBAR_ENTRY_KEY)
+        if (raw !== null) shown = raw !== '0' && raw !== 'false'
+      } catch { /* storage unavailable: keep the default */ }
+      const listeners = new Set()
+      return {
+        subscribe(listener) {
+          listeners.add(listener)
+          return () => { listeners.delete(listener) }
+        },
+        getSnapshot: () => shown,
+        set(value) {
+          shown = Boolean(value)
+          try { localStorage.setItem(SIDEBAR_ENTRY_KEY, shown ? '1' : '0') } catch { /* ignore */ }
+          for (const listener of listeners) listener()
+        },
+      }
+    }
+    const sidebarEntryStore = createSidebarEntryStore()
+
     const DICT_ZH = {
       'title': 'Memos',
       'guide.title': 'Memos',
@@ -83,6 +111,8 @@ window.__ModuleLoader__.load({
       'unpinned': '已取消置顶',
       'updatedAt': '最近更新',
       'configTitle': 'memos 连接设置',
+      'sidebarEntry': '在左侧栏显示 Memos 入口',
+      'sidebarEntryHint': '关闭后左侧栏不再显示 Memos 入口；设置页和右侧栏标签页不受影响。',
       'serverUrl': '服务器地址',
       'serverUrlPlaceholder': 'https://memos.example.com',
       'accessToken': '访问令牌',
@@ -143,6 +173,8 @@ window.__ModuleLoader__.load({
       'unpinned': 'Unpinned',
       'updatedAt': 'Updated',
       'configTitle': 'memos connection',
+      'sidebarEntry': 'Show Memos in the left sidebar',
+      'sidebarEntryHint': 'When off, the left-sidebar Memos entry is hidden; Settings and the right-sidebar tab are unaffected.',
       'serverUrl': 'Server URL',
       'serverUrlPlaceholder': 'https://memos.example.com',
       'accessToken': 'Access token',
@@ -1714,6 +1746,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
 
         function MemosSettings() {
           const [, bumpLocale] = useState(0)
+          const sidebarEntry = useSyncExternalStore(sidebarEntryStore.subscribe, sidebarEntryStore.getSnapshot)
           const [config, setConfig] = useState(null)
           const [serverUrl, setServerUrl] = useState('')
           const [accessToken, setAccessToken] = useState('')
@@ -1767,6 +1800,15 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
             h('style', { key: 'style' }, STYLES),
             h('div', { className: 'dmp-settings' },
               h('p', { className: 'dmp-settings-title' }, t('configTitle')),
+              h('label', { className: 'dmp-check' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: sidebarEntry,
+                  onChange: (event) => sidebarEntryStore.set(event.target.checked),
+                }),
+                h('span', null, t('sidebarEntry'))
+              ),
+              h('div', { className: 'dmp-hint' }, t('sidebarEntryHint')),
               h('div', { className: 'dmp-settings-note' }, t('configHint')),
               h('label', { className: 'dmp-field' },
                 h('span', { className: 'dmp-label' }, t('serverUrl')),
@@ -1848,12 +1890,27 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
           key: TAB_ID,
         }, MemosTabTitle)), 'dsh-memos-tab: right sidebar tab title')
 
-        ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-          name: 'sidebar.panellist',
-          id: PANEL_ID,
-          order: 0.5,
-          label: () => t('title'),
-        }, MemosIcon)), 'dsh-memos-tab: sidebar entry')
+        // Register the left-sidebar entry only while the preference is on.
+        // subscribe() calls the listener only on change, so register once here.
+        let disposeSidebarEntry
+        const syncSidebarEntry = () => {
+          if (sidebarEntryStore.getSnapshot()) {
+            if (!disposeSidebarEntry) {
+              disposeSidebarEntry = ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+                name: 'sidebar.panellist',
+                id: PANEL_ID,
+                order: 0.5,
+                label: () => t('title'),
+              }, MemosIcon))
+            }
+          } else if (disposeSidebarEntry) {
+            disposeSidebarEntry()
+            disposeSidebarEntry = undefined
+          }
+        }
+        syncSidebarEntry()
+        ctx.effect(() => sidebarEntryStore.subscribe(syncSidebarEntry), 'dsh-memos-tab: sidebar entry preference')
+        ctx.effect(() => () => { if (disposeSidebarEntry) disposeSidebarEntry() }, 'dsh-memos-tab: sidebar entry dispose')
 
         ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
           name: 'settings.section',
