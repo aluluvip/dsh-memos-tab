@@ -216,6 +216,11 @@ window.__ModuleLoader__.load({
 .dmp-item:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 9%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l3)}
 body[data-ds-dark-theme] .dmp-item{background:color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l3)}
 body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 16%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l4)}
+/* Light theme: memo cards are pure white against the warm paper panel.
+   The dark rules above carry a body[data-ds-dark-theme] prefix, so they keep
+   winning in dark mode despite appearing earlier. */
+.dmp-item{background:oklch(100% 0 0)}
+.dmp-item:hover{background:oklch(100% 0 0);border-color:var(--dsw-alias-border-l3)}
 .dmp-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 /* Keep the date clear of the absolutely positioned top-right corner controls. */
 .dmp-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary);padding-right:54px}
