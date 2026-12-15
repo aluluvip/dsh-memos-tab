@@ -405,7 +405,36 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
         match = INLINE_PATTERN.exec(source)
       }
       if (last < source.length) nodes.push(source.slice(last))
-      return nodes
+      // memos writes plain-text lines with single newlines (never a blank
+      // line), and its own editor renders them as line breaks. Standard
+      // Markdown would join them with a space, so honour the authored breaks.
+      return breakOnNewlines(nodes)
+    }
+
+    /**
+     * Split text runs at authored newlines into real line breaks.
+     * Splitting only plain strings keeps inline elements untouched.
+     * @param nodes - inline nodes from the Markdown pass.
+     * @returns nodes with `\n` replaced by break elements between text runs.
+     */
+    function breakOnNewlines(nodes) {
+      const out = []
+      let index = 0
+      for (const node of nodes) {
+        if (typeof node !== 'string' || node.indexOf('\n') === -1) {
+          out.push(node)
+          continue
+        }
+        const parts = node.split('\n')
+        parts.forEach((part, partIndex) => {
+          if (partIndex > 0) {
+            index += 1
+            out.push(h('br', { key: 'br' + index }))
+          }
+          if (part !== '') out.push(part)
+        })
+      }
+      return out
     }
 
     const LIST_ITEM_PATTERN = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/
