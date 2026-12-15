@@ -226,8 +226,7 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary);padding-right:54px}
 .dmp-item-date{white-space:nowrap}
 .dmp-badge{display:inline-flex;align-items:center;box-sizing:border-box;height:18px;padding:0 7px;border-radius:999px;corner-shape:round;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
-.dmp-item-main{display:flex;flex-direction:column;gap:6px;min-width:0;cursor:pointer;outline:none}
-.dmp-item-main:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;border-radius:6px}
+.dmp-item-main{display:flex;flex-direction:column;gap:6px;min-width:0}
 .dmp-item-body{display:block;min-width:0}
 .dmp-clamp{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dmp-clamp-body{overflow:hidden;min-width:0}
@@ -942,6 +941,26 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
       )
     }
 
+    /** lucide "pencil" (ISC), the edit affordance on a memo card. */
+    function EditIcon(props) {
+      const size = props && typeof props.size === 'number' ? props.size : 14
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      },
+        h('path', { d: 'M12 20h9' }),
+        h('path', { d: 'M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z' })
+      )
+    }
+
     return {
       inject: ['slots', 'locale', 'sidebarRightTabs'],
       apply(ctx) {
@@ -1280,15 +1299,6 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
               // toggle below can be a real nested-free sibling control.
               h('div', {
                 className: 'dmp-item-main',
-                role: 'button',
-                tabIndex: 0,
-                onClick: () => openMemo(memo.id),
-                onKeyDown: (event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    openMemo(memo.id)
-                  }
-                },
               },
                 h('span', { className: 'dmp-item-meta' },
                   h('span', { className: 'dmp-item-date' }, formatDate(memo.createTime || memo.updateTime))
@@ -1319,9 +1329,9 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                   )
                 )
               ),
-              // Top-right corner: the unpin control precedes the visibility
-              // glyph. Both sit outside the open action, so the pin button is
-              // a real button and a click on it never opens the editor.
+              // Top-right corner order: unpin (when pinned), edit, visibility.
+              // The edit pencil sits between the pin button and the visibility
+              // glyph. Editing is explicit now; clicking a card no longer opens it.
               h('span', { className: 'dmp-corner' },
                 memo.pinned
                   ? h('button', {
@@ -1337,6 +1347,18 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                       },
                     }, h(PinIcon, { size: 14 }))
                   : null,
+                h('button', {
+                  type: 'button',
+                  className: 'dmp-pin-btn',
+                  title: t('editTitle'),
+                  'aria-label': t('editTitle'),
+                  disabled: saving,
+                  onClick: (event) => {
+                    event.stopPropagation()
+                    event.preventDefault()
+                    void openMemo(memo.id)
+                  },
+                }, h(EditIcon, { size: 14 })),
                 h(VisibilityBadge, { visibility: memo.visibility, t })
               )
             )
