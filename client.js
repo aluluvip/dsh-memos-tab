@@ -166,9 +166,13 @@ window.__ModuleLoader__.load({
 .dmp-title-row{display:flex;align-items:center;gap:8px;min-height:28px}
 .dmp-title{margin:0;font-size:14px;font-weight:600;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmp-search-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dmp-search-field{position:relative;display:flex;align-items:center;flex:1 1 120px;min-width:0}
+.dmp-search-icon{position:absolute;left:9px;display:inline-flex;align-items:center;color:var(--dsw-alias-label-tertiary);pointer-events:none}
 .dmp-input{flex:1 1 120px;min-width:0;height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;outline:none}
-.dmp-input::placeholder{color:var(--dsw-alias-label-secondary)}
-.dmp-input:focus{border-color:var(--dsw-alias-brand-primary);outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.dmp-search-field .dmp-input{flex:1 1 auto;padding-left:30px}
+.dmp-input::placeholder{color:var(--dsw-alias-label-tertiary);opacity:1}
+/* Focus is a border-colour change only: no thick outer ring on the searching field. */
+.dmp-input:focus{border-color:var(--dsw-alias-state-business-primary);outline:none}
 .dmp-field .dmp-input{flex:0 0 auto;width:100%}
 .dmp-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;white-space:nowrap}
 .dmp-btn:hover{background:var(--dsw-alias-bg-layer-2)}
@@ -879,6 +883,26 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
       )
     }
 
+    /** Magnifier for the search input's leading glyph. */
+    function SearchIcon(props) {
+      const size = props && typeof props.size === 'number' ? props.size : 14
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 16 16',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.6,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      },
+        h('circle', { cx: 7, cy: 7, r: 4.4 }),
+        h('path', { d: 'M10.3 10.3 14 14' })
+      )
+    }
+
     /** lucide "bookmark" (ISC), the pinned marker. */
     function PinIcon(props) {
       const size = props && typeof props.size === 'number' ? props.size : 12
@@ -1317,20 +1341,23 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                 )
               ),
               h('div', { className: 'dmp-search-row' },
-                h('input', {
-                  className: 'dmp-input',
-                  value: queryInput,
-                  autoFocus: true,
-                  placeholder: t('searchPlaceholder'),
-                  'aria-label': t('searchPlaceholder'),
-                  onChange: (event) => setQueryInput(event.target.value),
-                  onKeyDown: (event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault()
-                      submitSearch()
-                    }
-                  },
-                })
+                h('span', { className: 'dmp-search-field' },
+                  h('span', { className: 'dmp-search-icon' }, h(SearchIcon, { size: 14 })),
+                  h('input', {
+                    className: 'dmp-input',
+                    value: queryInput,
+                    autoFocus: true,
+                    placeholder: t('searchPlaceholder'),
+                    'aria-label': t('searchPlaceholder'),
+                    onChange: (event) => setQueryInput(event.target.value),
+                    onKeyDown: (event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        submitSearch()
+                      }
+                    },
+                  })
+                )
               )
             )
 
