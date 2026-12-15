@@ -165,7 +165,6 @@ window.__ModuleLoader__.load({
 .dmp-toolbar{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);flex:0 0 auto}
 .dmp-title-row{display:flex;align-items:center;gap:8px;min-height:28px}
 .dmp-title{margin:0;font-size:14px;font-weight:600;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dmp-subtitle{font-size:11.5px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
 .dmp-search-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .dmp-input{flex:1 1 120px;min-width:0;height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;outline:none}
 .dmp-input::placeholder{color:var(--dsw-alias-label-secondary)}
@@ -1157,9 +1156,6 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
             const toolbar = h('div', { className: 'dmp-toolbar' },
               h('div', { className: 'dmp-title-row' },
                 h('h2', { className: 'dmp-title' }, t('title')),
-                config?.serverUrl
-                  ? h('span', { className: 'dmp-subtitle', title: config.serverUrl }, config.serverUrl)
-                  : null,
                 h('button', { className: 'dmp-btn dmp-btn-primary', type: 'button', onClick: newMemo }, t('new'))
               ),
               h('div', { className: 'dmp-search-row' },
