@@ -79,6 +79,8 @@ window.__ModuleLoader__.load({
       'expand': '展开全文',
       'collapse': '收起',
       'dismiss': '关闭提示',
+      'unpin': '取消置顶',
+      'unpinned': '已取消置顶',
       'updatedAt': '最近更新',
       'configTitle': 'memos 连接设置',
       'serverUrl': '服务器地址',
@@ -137,6 +139,8 @@ window.__ModuleLoader__.load({
       'expand': 'Show all',
       'collapse': 'Show less',
       'dismiss': 'Dismiss',
+      'unpin': 'Unpin',
+      'unpinned': 'Unpinned',
       'updatedAt': 'Updated',
       'configTitle': 'memos connection',
       'serverUrl': 'Server URL',
@@ -203,10 +207,10 @@ window.__ModuleLoader__.load({
 body[data-ds-dark-theme] .dmp-item{background:color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l3)}
 body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 16%, var(--dsw-alias-bg-base));border-color:var(--dsw-alias-border-l4)}
 .dmp-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
-.dmp-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary)}
+/* Keep the date clear of the absolutely positioned top-right corner controls. */
+.dmp-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary);padding-right:54px}
 .dmp-item-date{white-space:nowrap}
 .dmp-badge{display:inline-flex;align-items:center;box-sizing:border-box;height:18px;padding:0 7px;border-radius:999px;corner-shape:round;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
-.dmp-badge-pin{gap:3px;color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
 .dmp-item-main{display:flex;flex-direction:column;gap:6px;min-width:0;cursor:pointer;outline:none}
 .dmp-item-main:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;border-radius:6px}
 .dmp-item-body{display:block;min-width:0}
@@ -250,7 +254,11 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-editor-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:2px}
 .dmp-hint{font-size:11.5px;color:var(--dsw-alias-label-secondary);line-height:1.5;word-break:break-word}
 .dmp-vis{display:inline-flex;align-items:center;justify-content:center;line-height:0}
-.dmp-vis-corner{position:absolute;top:9px;right:10px;display:inline-flex;line-height:0;cursor:pointer}
+.dmp-corner{position:absolute;top:8px;right:10px;display:inline-flex;align-items:center;gap:6px;line-height:0;cursor:default}
+.dmp-pin-btn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.dmp-pin-btn:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+.dmp-pin-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.dmp-pin-btn:disabled{opacity:.55;cursor:default}
 .dmp-vis-select-wrap{position:relative;display:inline-flex;align-items:center}
 .dmp-vis-select-icon{position:absolute;left:8px;display:inline-flex;pointer-events:none}
 .dmp-vis-select{padding-left:30px}
@@ -1031,6 +1039,28 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
             if (notice !== null && notice.tone === 'success') showNotice(null)
           }
 
+          /**
+           * Clear the pinned flag on one listed memo without opening it.
+           * The row updates in place, so the pin glyph disappears as soon as
+           * the server accepts the change.
+           * @param memo - the listed memo to unpin.
+           */
+          async function unpinMemo(memo) {
+            if (!memo || !memo.id || !memo.pinned) return
+            if (!beginBusy()) return
+            try {
+              await api.update(memo.id, { pinned: false })
+              setMemos((previous) => previous.map((item) => (
+                item.id === memo.id ? { ...item, pinned: false } : item
+              )))
+              showNotice({ tone: 'success', text: t('unpinned') })
+            } catch (error) {
+              setNotice({ tone: 'error', text: errorText(error) })
+            } finally {
+              endBusy()
+            }
+          }
+
           async function openMemo(id) {
             const requestId = ++editorRequestId.current
             setNotice(null)
@@ -1199,18 +1229,8 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                   }
                 },
               },
-                // The visibility glyph rides the card's top-right corner; it is
-                // inside the open action, so it needs no separate click target.
-                h('span', { className: 'dmp-vis-corner' },
-                  h(VisibilityBadge, { visibility: memo.visibility, t })),
                 h('span', { className: 'dmp-item-meta' },
-                  h('span', { className: 'dmp-item-date' }, formatDate(memo.createTime || memo.updateTime)),
-                  memo.pinned
-                    ? h('span', { className: 'dmp-badge dmp-badge-pin' },
-                        h(PinIcon, { size: 12 }),
-                        h('span', null, t('pinned'))
-                      )
-                    : null
+                  h('span', { className: 'dmp-item-date' }, formatDate(memo.createTime || memo.updateTime))
                 ),
                 // Tags sit directly under the date line, above the content.
                 tags.length
@@ -1237,6 +1257,26 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                     h(AttachmentStrip, { attachments, keyBase: 'item-att-' + memo.id })
                   )
                 )
+              ),
+              // Top-right corner: the unpin control precedes the visibility
+              // glyph. Both sit outside the open action, so the pin button is
+              // a real button and a click on it never opens the editor.
+              h('span', { className: 'dmp-corner' },
+                memo.pinned
+                  ? h('button', {
+                      type: 'button',
+                      className: 'dmp-pin-btn',
+                      title: t('unpin'),
+                      'aria-label': t('unpin'),
+                      disabled: saving,
+                      onClick: (event) => {
+                        event.stopPropagation()
+                        event.preventDefault()
+                        unpinMemo(memo)
+                      },
+                    }, h(PinIcon, { size: 14 }))
+                  : null,
+                h(VisibilityBadge, { visibility: memo.visibility, t })
               )
             )
           }
