@@ -427,29 +427,81 @@ function textBlocks(text) {
   return [{ type: 'text', text }]
 }
 
-/** Render a memo list as compact plain text for the model. */
-function renderMemoList(title, memos, nextPageToken) {
+/**
+ * Flatten Markdown to readable plain text for model-facing results.
+ * Keeps code-block bodies, drops syntax noise, and collapses blank runs.
+ * @param source - memo body in Markdown.
+ * @returns plain text with at most one blank line between blocks.
+ */
+function plainText(source) {
+  const lines = String(source || '').replace(/\r\n?/g, '\n').split('\n')
+  const out = []
+  let fenced = false
+  for (const line of lines) {
+    const fence = /^\s*(```|~~~)/.test(line)
+    if (fence) {
+      fenced = !fenced
+      continue
+    }
+    if (fenced) {
+      out.push(line)
+      continue
+    }
+    let text = line
+    text = text.replace(/^\s{0,3}#{1,6}\s+/, '')
+    text = text.replace(/^\s*(?:>\s?)+/, '')
+    text = text.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '• ')
+    text = text.replace(/^\s*(?:-\s*){3,}$/, '———')
+    text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1 ($2)')
+    text = text.replace(/(`{1,3})([^`]+)\1/g, '$2')
+    text = text.replace(/\*\*([^*]+)\*\*/g, '$1')
+    text = text.replace(/__([^_]+)__/g, '$1')
+    text = text.replace(/(^|[\s(])[*_]([^*_\n]+)[*_](?=[\s.,)！？、。]|$)/g, '$1$2')
+    text = text.replace(/~~([^~]+)~~/g, '$1')
+    out.push(text.replace(/^[ \t]+/, '').replace(/\s+$/, ''))
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
+
+/**
+ * Render a memo list as compact plain text for the model.
+ * @param title - heading line for the result.
+ * @param memos - mapped memo summaries.
+ * @param nextPageToken - continuation token, when more pages exist.
+ * @param matched - per-keyword match counts, when a multi-keyword search ran.
+ * @returns the rendered text.
+ */
+function renderMemoList(title, memos, nextPageToken, matched) {
   if (memos.length === 0) return title + '：没有匹配的笔记。'
   const lines = memos.map((memo) => {
     const date = (memo.createTime || '').slice(0, 10)
     const tagText = memo.tags.length ? ' #' + memo.tags.join(' #') : ''
     const pin = memo.pinned ? '📌 ' : ''
-    const body = memo.content.replace(/\n+/g, ' / ').slice(0, 300)
+    const body = plainText(memo.content).replace(/\n+/g, ' / ').slice(0, 300)
     return '- [' + memo.id + '] ' + pin + date + ' ' + body + tagText
   })
+  const hitLine = matched && matched.length > 1
+    ? '\n各关键词命中：' + matched.map((entry) => '"' + entry.keyword + '" ' + entry.count + ' 条').join('，')
+    : ''
   const more = nextPageToken ? '\n（还有更多，传 pageToken 翻页）' : ''
-  return title + '（' + memos.length + ' 条）：\n' + lines.join('\n') + more
+  return title + '（' + memos.length + ' 条）：\n' + lines.join('\n') + hitLine + more
 }
 
 /** memos_search — keyword and/or tag search over the user's memos. */
 function memosSearchTool(ctx) {
   return {
     name: 'memos_search',
-    description: '在用户的 memos（usememos 自托管笔记）中按关键词和/或标签搜索笔记，返回摘要列表（id、正文片段、标签、时间）。需要完整正文时再用 memos_get。用户提到「memos / 我的笔记 / 便签」并想查找内容时用这个工具，不要自己翻配置文件或手写 curl。',
+    description: '在用户的 memos（usememos 自托管笔记）中按关键词和/或标签搜索笔记，返回摘要列表（id、正文片段、标签、时间）。一次可传多个关键词，多个关键词之间是「或」的关系，并在结果里报告每个关键词各命中多少条。需要完整正文时再用 memos_get。用户提到「memos / 我的笔记 / 便签」并想查找内容时用这个工具，不要自己翻配置文件或手写 curl。',
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: '搜索关键词（匹配笔记正文）；留空字符串或省略则仅按 tag 过滤' },
+        query: { type: 'string', description: '搜索关键词（匹配笔记正文）；多个关键词用空格或逗号分隔，彼此为「或」；留空则仅按 tag 过滤' },
+        queries: {
+          type: 'array',
+          items: { type: 'string' },
+          description: '可选：多个关键词数组（与 query 二选一，二者都给时合并）。适用于一次查同义词、品牌名与型号等',
+        },
         tag: { type: 'string', description: '可选：按标签过滤（不带 # 前缀）' },
         limit: { type: 'number', description: '返回条数，默认 10，最大 50' },
         pageToken: { type: 'string', description: '翻页令牌：上一次返回的 nextPageToken' },
@@ -467,25 +519,49 @@ function memosSearchTool(ctx) {
           count: { type: 'number' },
           memos: { type: 'array' },
           nextPageToken: { type: 'string' },
+          matched: { type: 'array' },
         },
       },
       render: (_args, value) => textBlocks(
         value.ok
-          ? renderMemoList('memos 搜索结果', Array.isArray(value.memos) ? value.memos : [], value.nextPageToken)
+          ? renderMemoList(
+              'memos 搜索结果',
+              Array.isArray(value.memos) ? value.memos : [],
+              value.nextPageToken,
+              Array.isArray(value.matched) ? value.matched : undefined,
+            )
           : '[failed] ' + value.message,
       ),
     },
     async execute(args) {
-      const query = typeof args?.query === 'string' ? args.query.trim() : ''
-      const tag = typeof args?.tag === 'string' ? args.tag.trim().replace(/^#+/, '') : ''
-      if (!query && !tag) {
-        return { ok: false, message: 'query 和 tag 至少提供一个。', count: 0, memos: [] }
+      const keywords = []
+      const push = (value) => {
+        const text = String(value || '').trim()
+        if (text && !keywords.includes(text)) keywords.push(text)
+      }
+      if (typeof args?.query === 'string') {
+        for (const part of args.query.split(/[,，、\s]+/)) push(part)
+      }
+      if (Array.isArray(args?.queries)) {
+        for (const value of args.queries) push(value)
+      }
+      let tag = typeof args?.tag === 'string' ? args.tag.trim().replace(/^#+/, '') : ''
+      // A lone "#tag" query names a tag rather than literal content.
+      if (!tag && keywords.length === 1 && keywords[0].startsWith('#') && keywords[0].slice(1).trim()) {
+        tag = keywords[0].slice(1).trim()
+        keywords.length = 0
+      }
+      if (keywords.length === 0 && !tag) {
+        return { ok: false, message: 'query / queries 和 tag 至少提供一个。', count: 0, memos: [] }
       }
       try {
         const connection = await requireConnection(ctx)
-        const parts = []
-        if (query) parts.push('content.contains("' + escapeCelString(query) + '")')
-        if (tag) parts.push('"' + escapeCelString(tag) + '" in tags')
+        const contentParts = keywords.map((keyword) => 'content.contains("' + escapeCelString(keyword) + '")')
+        let filter = contentParts.length > 1 ? '(' + contentParts.join(' || ') + ')' : contentParts[0]
+        if (tag) {
+          const tagPart = '"' + escapeCelString(tag) + '" in tags'
+          filter = filter ? filter + ' && ' + tagPart : tagPart
+        }
         const limit = Number.isFinite(Number(args?.limit)) && Number(args.limit) > 0
           ? Math.min(Math.floor(Number(args.limit)), 50)
           : 10
@@ -494,16 +570,25 @@ function memosSearchTool(ctx) {
             pageSize: limit,
             pageToken: typeof args?.pageToken === 'string' ? args.pageToken : '',
             orderBy: 'create_time desc',
-            filter: parts.join(' && '),
+            filter,
           },
         })
         const memos = (Array.isArray(data.memos) ? data.memos : []).map(mapMemo)
+        // One request answered every keyword; count hits locally so no extra request is spent.
+        const matched = keywords.length > 1
+          ? keywords.map((keyword) => {
+              const needle = keyword.toLowerCase()
+              const count = memos.filter((memo) => memo.content.toLowerCase().includes(needle)).length
+              return { keyword, count }
+            })
+          : undefined
         return {
           ok: true,
-          message: '找到 ' + memos.length + ' 条笔记',
+          message: '找到 ' + memos.length + ' 条笔记' + (keywords.length > 1 ? '（关键词：' + keywords.join('、') + '）' : ''),
           count: memos.length,
           memos,
           nextPageToken: typeof data.nextPageToken === 'string' ? data.nextPageToken : '',
+          matched,
         }
       } catch (error) {
         return {
@@ -521,11 +606,12 @@ function memosSearchTool(ctx) {
 function memosGetTool(ctx) {
   return {
     name: 'memos_get',
-    description: '按 id 读取一条 memos 笔记的完整正文、标签、可见性和时间。搜索结果里的 id 直接传进来即可。',
+    description: '按 id 读取一条 memos 笔记的完整正文、标签、可见性和时间。搜索结果里的 id 直接传进来即可。正文默认转换成纯文本返回以省 token；需要原始 Markdown（例如要改写后写回）时把 raw 设为 true。',
     parameters: {
       type: 'object',
       properties: {
         id: { type: 'string', description: '笔记 id（搜索结果方括号里的值，不含 memos/ 前缀）' },
+        raw: { type: 'boolean', description: '为 true 时返回原始 Markdown 正文，默认返回纯文本' },
       },
       required: ['id'],
     },
@@ -551,6 +637,7 @@ function memosGetTool(ctx) {
       if (!id) return { ok: false, message: 'id 不能为空。' }
       try {
         const memo = await getMemo(await requireConnection(ctx), id)
+        const raw = args?.raw === true
         const header = [
           'id: ' + memo.id,
           '创建: ' + (memo.createTime || ''),
@@ -559,7 +646,11 @@ function memosGetTool(ctx) {
           memo.pinned ? '已置顶' : '',
           memo.tags.length ? '标签: #' + memo.tags.join(' #') : '',
         ].filter(Boolean).join('\n')
-        return { ok: true, message: header + '\n\n' + memo.content, memo }
+        return {
+          ok: true,
+          message: header + '\n\n' + (raw ? memo.content : plainText(memo.content)),
+          memo,
+        }
       } catch (error) {
         return { ok: false, message: String(error instanceof Error ? error.message : error) }
       }
@@ -571,7 +662,7 @@ function memosGetTool(ctx) {
 function memosListTool(ctx) {
   return {
     name: 'memos_list',
-    description: '按时间倒序列出最近修改的 memos 笔记，支持分页。返回摘要；需要完整正文时用 memos_get。',
+    description: '按时间倒序列出最近修改的 memos 笔记，支持分页。返回纯文本摘要；需要完整正文时用 memos_get。',
     parameters: {
       type: 'object',
       properties: {
@@ -593,7 +684,7 @@ function memosListTool(ctx) {
           nextPageToken: { type: 'string' },
         },
       },
-      render: (args, value) => textBlocks(
+      render: (_args, value) => textBlocks(
         value.ok
           ? renderMemoList('memos 最近笔记', Array.isArray(value.memos) ? value.memos : [], value.nextPageToken)
           : '[failed] ' + value.message,
@@ -627,6 +718,187 @@ function memosListTool(ctx) {
           count: 0,
           memos: [],
         }
+      }
+    },
+  }
+}
+
+/** Render one saved memo as the confirmation line a write tool returns. */
+function renderSavedMemo(verb, memo) {
+  return [
+    verb + '成功。',
+    'id: ' + memo.id,
+    '创建: ' + (memo.createTime || ''),
+    '更新: ' + (memo.updateTime || ''),
+    '可见性: ' + memo.visibility,
+    memo.pinned ? '已置顶' : '',
+    memo.tags.length ? '标签: #' + memo.tags.join(' #') : '',
+  ].filter(Boolean).join('\n')
+}
+
+/** memos_create — write a new memo. */
+function memosCreateTool(ctx) {
+  return {
+    name: 'memos_create',
+    description: '在用户的 memos 中新建一条笔记。用户说「帮我记一条 / 记到 memos / 保存成便签」时用这个工具。内容支持 Markdown。默认可见性为私密；用户明确要求公开时才传 PUBLIC。',
+    parameters: {
+      type: 'object',
+      properties: {
+        content: { type: 'string', description: '笔记正文，支持 Markdown（标题、列表、代码块、链接等）' },
+        visibility: {
+          type: 'string',
+          enum: ['PRIVATE', 'PROTECTED', 'PUBLIC'],
+          description: '可见性：PRIVATE 仅自己（默认）、PROTECTED 登录用户可见、PUBLIC 所有人可见',
+        },
+        pinned: { type: 'boolean', description: '是否置顶，默认否' },
+      },
+      required: ['content'],
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['ok', 'message'],
+        properties: {
+          ok: { type: 'boolean' },
+          message: { type: 'string' },
+          memo: { type: 'object' },
+        },
+      },
+      render: (_args, value) => textBlocks(
+        value.ok ? String(value.message || '') : '[failed] ' + value.message,
+      ),
+    },
+    async execute(args) {
+      const content = typeof args?.content === 'string' ? args.content : ''
+      if (!content.trim()) return { ok: false, message: '内容不能为空。' }
+      try {
+        const connection = await requireConnection(ctx)
+        const memo = await createMemo(connection, {
+          content,
+          visibility: typeof args?.visibility === 'string' ? args.visibility : undefined,
+          pinned: args?.pinned === true,
+        })
+        const pinNote = args?.pinned === true && !memo.pinned ? '\n（注意：置顶未生效）' : ''
+        return { ok: true, message: renderSavedMemo('新建', memo) + pinNote, memo }
+      } catch (error) {
+        return { ok: false, message: String(error instanceof Error ? error.message : error) }
+      }
+    },
+  }
+}
+
+/** memos_update — change an existing memo's content, visibility, or pin. */
+function memosUpdateTool(ctx) {
+  return {
+    name: 'memos_update',
+    description: '修改一条已有 memos 笔记的内容、可见性或置顶状态（只传要改的字段，未传的保持不变）。改正文前先用 memos_get(raw: true) 读原始 Markdown，避免把格式改坏。',
+    parameters: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '笔记 id（不含 memos/ 前缀）' },
+        content: { type: 'string', description: '新的完整正文（覆盖原正文，不是追加）' },
+        visibility: {
+          type: 'string',
+          enum: ['PRIVATE', 'PROTECTED', 'PUBLIC'],
+          description: '新的可见性',
+        },
+        pinned: { type: 'boolean', description: '新的置顶状态' },
+      },
+      required: ['id'],
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['ok', 'message'],
+        properties: {
+          ok: { type: 'boolean' },
+          message: { type: 'string' },
+          memo: { type: 'object' },
+        },
+      },
+      render: (_args, value) => textBlocks(
+        value.ok ? String(value.message || '') : '[failed] ' + value.message,
+      ),
+    },
+    async execute(args) {
+      const id = typeof args?.id === 'string' ? args.id.trim() : ''
+      if (!id) return { ok: false, message: 'id 不能为空。' }
+      const patch = {}
+      if (typeof args?.content === 'string') patch.content = args.content
+      if (typeof args?.visibility === 'string') patch.visibility = args.visibility
+      if (typeof args?.pinned === 'boolean') patch.pinned = args.pinned
+      if (Object.keys(patch).length === 0) {
+        return { ok: false, message: '至少提供 content / visibility / pinned 之一。' }
+      }
+      try {
+        const memo = await updateMemo(await requireConnection(ctx), id, patch)
+        return { ok: true, message: renderSavedMemo('修改', memo), memo }
+      } catch (error) {
+        return { ok: false, message: String(error instanceof Error ? error.message : error) }
+      }
+    },
+  }
+}
+
+/** memos_delete — remove one memo, guarded by an explicit confirmation flag. */
+function memosDeleteTool(ctx) {
+  return {
+    name: 'memos_delete',
+    description: '删除一条 memos 笔记。删除不可恢复，因此必须先把要删的笔记内容展示给用户并得到明确同意，然后才传 confirm: true 调用；未带 confirm 时本工具只返回预览，不会删除。',
+    parameters: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '笔记 id（不含 memos/ 前缀）' },
+        confirm: {
+          type: 'boolean',
+          description: '确认删除。用户明确同意删除后才传 true；否则省略，工具只返回将被删除的内容预览',
+        },
+      },
+      required: ['id'],
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['ok', 'message'],
+        properties: {
+          ok: { type: 'boolean' },
+          deleted: { type: 'boolean' },
+          message: { type: 'string' },
+        },
+      },
+      render: (_args, value) => textBlocks(
+        value.ok ? String(value.message || '') : '[failed] ' + value.message,
+      ),
+    },
+    async execute(args) {
+      const id = typeof args?.id === 'string' ? args.id.trim() : ''
+      if (!id) return { ok: false, message: 'id 不能为空。' }
+      try {
+        const connection = await requireConnection(ctx)
+        if (args?.confirm !== true) {
+          const memo = await getMemo(connection, id)
+          return {
+            ok: true,
+            deleted: false,
+            message: [
+              '未删除（缺少 confirm: true）。将要删除的笔记：',
+              'id: ' + memo.id,
+              '创建: ' + (memo.createTime || ''),
+              '可见性: ' + memo.visibility,
+              '',
+              plainText(memo.content).slice(0, 500),
+              '',
+              '请先向用户确认，得到同意后再带 confirm: true 重新调用。',
+            ].join('\n'),
+          }
+        }
+        await deleteMemo(connection, id)
+        return { ok: true, deleted: true, message: '已删除笔记 ' + id + '。' }
+      } catch (error) {
+        return { ok: false, message: String(error instanceof Error ? error.message : error) }
       }
     },
   }
@@ -670,6 +942,9 @@ export function apply(ctx) {
       memosSearchTool(ctx),
       memosGetTool(ctx),
       memosListTool(ctx),
+      memosCreateTool(ctx),
+      memosUpdateTool(ctx),
+      memosDeleteTool(ctx),
       memosStatusTool(ctx),
     ]
     const disposers = tools.map((tool) => ctx.tools.register(tool))

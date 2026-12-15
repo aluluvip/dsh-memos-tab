@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Memos 笔记面板",
-    "description": "非官方插件。在左侧边栏「插件」下方的 Memos 面板，或右侧边栏的 Memos 标签页中浏览、搜索、新建和编辑 memos 笔记（Markdown 渲染）；在 设置 → Memos 中配置服务器地址和访问令牌。同时为 agent 提供只读工具 memos_search / memos_get / memos_list / memos_status，agent 查找笔记时无需自己找配置或手写 curl。由本机 Host 代持令牌并代理 memos v1 API；令牌保存在 DSH 凭据库，并会只读回退到之前 dsh-memos 插件的 ~/.dsh/dsh-memos.json。"
+    "description": "非官方插件。在左侧边栏「插件」下方的 Memos 面板，或右侧边栏的 Memos 标签页中浏览、搜索、新建和编辑 memos 笔记（Markdown 渲染）；在 设置 → Memos 中配置服务器地址和访问令牌。同时为 agent 提供 memos 工具：搜索（支持多关键词一次查）、读取（默认转纯文本省 token）、新建、修改、删除（需显式 confirm），agent 无需自己找配置或手写 curl。由本机 Host 代持令牌并代理 memos v1 API；令牌保存在 DSH 凭据库，并会只读回退到之前 dsh-memos 插件的 ~/.dsh/dsh-memos.json。"
   }
 }

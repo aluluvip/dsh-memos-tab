@@ -37,9 +37,15 @@
 - 所有网络请求都由本机 Host 发起，浏览器不会拿到完整令牌。
 - 删除需要先点「删除」，再在出现的操作中点击「确认删除」。
 - 未保存的编辑内容不会在关闭页面后保留；返回列表时会提示放弃未保存修改。
-- 面板与 agent 工具共用同一份连接配置：`memos_search` / `memos_get` /
-  `memos_list` / `memos_status` 让 agent 直接查笔记，无需自己翻配置文件或
-  手写 curl；这些工具只读，写操作只能从面板完成。
+- 面板与 agent 工具共用同一份连接配置，agent 无需自己翻配置文件或手写
+  curl：
+  - 读：`memos_search`（多关键词一次查，彼此为「或」）、`memos_get`、
+    `memos_list`、`memos_status`
+  - 写：`memos_create`、`memos_update`、`memos_delete`
+  - `memos_get` 默认返回纯文本正文以省 token，需要原始 Markdown 时传
+    `raw: true`。
+  - `memos_delete` 必须显式传 `confirm: true`；不带时只返回待删内容预览，
+    不会删除。
 - Markdown 渲染是插件自带的轻量实现（不依赖第三方库），不支持表格、脚注、
   数学公式和 HTML 内联。
 
