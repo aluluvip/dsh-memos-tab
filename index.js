@@ -79,7 +79,9 @@ function mapMemo(memo) {
       const outgoing = relation.memo.name === selfName
       const other = outgoing ? relation.relatedMemo : relation.memo
       return {
-        name: memoId(other.name),
+        // memoId() takes a memo object and reads its .name — pass `other`,
+        // not `other.name` (a string), which would yield an empty id.
+        name: memoId(other),
         title: typeof other.snippet === 'string' ? other.snippet : '',
         direction: outgoing ? 'outgoing' : 'incoming',
       }

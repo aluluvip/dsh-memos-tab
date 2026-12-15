@@ -1,6 +1,6 @@
 {
   "name": "dsh-memos-tab",
-  "version": "0.12.6",
+  "version": "0.12.7",
   "description": "Browse, search, create, and edit memos notes in a DSH sidebar panel, with a Settings entry for the connection.",
   "type": "module",
   "exports": {

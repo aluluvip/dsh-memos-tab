@@ -98,6 +98,7 @@ window.__ModuleLoader__.load({
       'openInMap': '在高德地图中查看',
       'openLinkedMemo': '打开引用的笔记',
       'linkedMemo': '查看关联笔记',
+      'linkedMemoUnavailable': '关联笔记不可用（缺少笔记 id）',
       'reference': '引用',
       'referenced': '被引用',
       'emptyMemo': '（空笔记）',
@@ -170,6 +171,7 @@ window.__ModuleLoader__.load({
       'openInMap': 'Open in Amap',
       'openLinkedMemo': 'Open the linked memo',
       'linkedMemo': 'View linked memo',
+      'linkedMemoUnavailable': 'Linked memo unavailable (missing id)',
       'reference': 'Reference',
       'referenced': 'Referenced by',
       'emptyMemo': '(empty memo)',
@@ -1729,7 +1731,11 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                           onClick: (event) => {
                             event.stopPropagation()
                             event.preventDefault()
-                            if (ref.name) void openMemo(ref.name)
+                            if (ref.name) {
+                              void openMemo(ref.name)
+                            } else {
+                              showNotice({ tone: 'error', text: t('linkedMemoUnavailable') })
+                            }
                           },
                         },
                           incoming ? h(RepliedIcon, { size: 13 }) : h(LinkIcon, { size: 13 }),
