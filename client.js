@@ -313,6 +313,11 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
 .dmp-page .dmp-body{width:100%;max-width:960px;margin:0 auto;padding:12px clamp(24px,4vw,48px) 48px}
 .dmp-page .dmp-footer{width:100%;max-width:960px;margin:0 auto;padding:14px 0 6px}
 .dmp-page .dmp-notice{width:calc(100% - 48px);max-width:912px;margin:8px auto 0}
+/* Light theme: the whole Memos panel sits on a warm paper background.
+   Dark theme keeps the host-provided base background. */
+.dmp-root,.dmp-page{background:oklch(98.18% .0054 95.0986)}
+body[data-ds-dark-theme] .dmp-root,
+body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
 .dmp-settings{display:flex;flex-direction:column;gap:10px;max-width:520px;padding:16px 4px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5}
 .dmp-settings-title{margin:0;font-size:14px;font-weight:600}
 .dmp-settings-note{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.6}
