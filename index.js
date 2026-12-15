@@ -68,6 +68,14 @@ function memoId(memo) {
 
 function mapMemo(memo) {
   const attachments = Array.isArray(memo?.attachments) ? memo.attachments : []
+  // Linked memos ("参考/链接备忘录"): keep the referenced memo name so the
+  // client can render a jump link. Title is filled in by listMemos().
+  const references = (Array.isArray(memo?.relations) ? memo.relations : [])
+    .filter((relation) => relation?.type === 'REFERENCE' && typeof relation?.relatedMemo?.name === 'string')
+    .map((relation) => ({
+      name: memoId(relation.relatedMemo.name),
+      title: typeof relation.relatedMemo.snippet === 'string' ? relation.relatedMemo.snippet : '',
+    }))
   const location = memo?.location && typeof memo.location === 'object'
     ? {
         placeholder: typeof memo.location.placeholder === 'string' ? memo.location.placeholder : '',
@@ -85,6 +93,8 @@ function mapMemo(memo) {
     state: typeof memo?.state === 'string' ? memo.state : '',
     createTime: typeof memo?.createTime === 'string' ? memo.createTime : '',
     updateTime: typeof memo?.updateTime === 'string' ? memo.updateTime : '',
+    snippet: typeof memo?.snippet === 'string' ? memo.snippet : '',
+    references,
     location,
     // Keep every attachment (images and files): the browser fetches content
     // through this plugin's Host route, so the PAT never reaches the page.
@@ -224,8 +234,20 @@ function listOptions(url) {
 
 async function listMemos(connection, url) {
   const data = await apiRequest(connection, 'GET', '/memos', { query: listOptions(url) })
+  const memos = (Array.isArray(data.memos) ? data.memos : []).map(mapMemo)
+  // Fill in linked-memo titles from the same page of results.
+  const snippetById = new Map()
+  for (const memo of memos) {
+    const snippet = String(memo.snippet ?? '').trim()
+    if (snippet) snippetById.set(memo.id, snippet)
+  }
+  for (const memo of memos) {
+    for (const ref of memo.references || []) {
+      if (!ref.title && snippetById.has(ref.name)) ref.title = snippetById.get(ref.name)
+    }
+  }
   return {
-    memos: (Array.isArray(data.memos) ? data.memos : []).map(mapMemo),
+    memos,
     nextPageToken: typeof data.nextPageToken === 'string' ? data.nextPageToken : '',
   }
 }

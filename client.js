@@ -96,6 +96,8 @@ window.__ModuleLoader__.load({
       'copyCode': '复制代码',
       'copied': '已复制',
       'openInMap': '在高德地图中查看',
+      'openLinkedMemo': '打开引用的笔记',
+      'reference': '引用',
       'emptyMemo': '（空笔记）',
       'emptyContent': '内容不能为空。',
       'visibility': '可见性',
@@ -164,6 +166,8 @@ window.__ModuleLoader__.load({
       'copyCode': 'Copy code',
       'copied': 'Copied',
       'openInMap': 'Open in Amap',
+      'openLinkedMemo': 'Open the linked memo',
+      'reference': 'Reference',
       'emptyMemo': '(empty memo)',
       'emptyContent': 'Content cannot be empty.',
       'visibility': 'Visibility',
@@ -277,6 +281,12 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-location{display:flex;align-items:center;gap:5px;margin-top:8px;color:var(--dsw-alias-label-secondary);font-size:12px;text-decoration:none;opacity:.75}
 a.dmp-location:hover{color:var(--dsw-alias-link);opacity:1;text-decoration:underline}
 .dmp-location-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmp-refs{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.dmp-ref{display:flex;align-items:center;gap:6px;width:100%;padding:5px 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.dmp-ref:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+.dmp-ref:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.dmp-ref-title{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmp-ref-label{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary)}
 .dmp-clamp{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dmp-clamp-body{overflow:hidden;min-width:0}
 .dmp-item-expanded .dmp-clamp-body{overflow:visible}
@@ -1129,6 +1139,26 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
       )
     }
 
+    /** lucide "link" (ISC), for linked-memo references. */
+    function LinkIcon(props) {
+      const size = props && typeof props.size === 'number' ? props.size : 13
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'inline-block', flex: '0 0 auto' },
+      },
+        h('path', { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }),
+        h('path', { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' })
+      )
+    }
+
     /** lucide "map-pin" (ISC), the location glyph memos uses. */
     function MapPinIcon(props) {
       const size = props && typeof props.size === 'number' ? props.size : 14
@@ -1659,6 +1689,30 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                     h(AttachmentStrip, { attachments, text: memo.content, keyBase: 'item-att-' + memo.id })
                   )
                 ),
+                // Linked memos: a "引用" chip per REFERENCE relation. The whole
+                // chip is a button that opens the referenced memo in the editor.
+                Array.isArray(memo.references) && memo.references.length
+                  ? h('div', { className: 'dmp-refs' },
+                      memo.references.map((ref) =>
+                        h('button', {
+                          key: 'ref-' + memo.id + '-' + ref.name,
+                          type: 'button',
+                          className: 'dmp-ref',
+                          title: t('openLinkedMemo'),
+                          disabled: saving,
+                          onClick: (event) => {
+                            event.stopPropagation()
+                            event.preventDefault()
+                            if (ref.name) void openMemo(ref.name)
+                          },
+                        },
+                          h(LinkIcon, { size: 13 }),
+                          h('span', { className: 'dmp-ref-title' }, ref.title || ref.name),
+                          h('span', { className: 'dmp-ref-label' }, t('reference'))
+                        )
+                      )
+                    )
+                  : null,
                 memo.location?.placeholder
                   ? (() => {
                       const loc = memo.location
