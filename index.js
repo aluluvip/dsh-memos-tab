@@ -465,7 +465,32 @@ function plainText(source) {
 }
 
 /**
- * Render a memo list as compact plain text for the model.
+ * One-line label for a memo row: its first meaningful line, short and plain.
+ * The body itself is deliberately withheld; the model asks for it explicitly.
+ * @param source - memo body in Markdown.
+ * @returns at most 60 characters of plain text, or an empty placeholder.
+ */
+function memoHeadline(source) {
+  const text = plainText(source)
+  const line = text.split('\n').map((entry) => entry.trim()).find((entry) => entry !== '') || ''
+  const flat = line.replace(/\s+/g, ' ').trim()
+  if (!flat) return '(空笔记)'
+  // Link-only lines are common in bookmarks; name the host instead of a raw URL.
+  const bareUrl = /^(?:https?:\/\/|www\.)\S+$/.test(flat)
+  if (bareUrl) {
+    try {
+      return new URL(/^www\./.test(flat) ? 'https://' + flat : flat).hostname
+    } catch {
+      // Fall through to the text rule below for an unparsable address.
+    }
+  }
+  return flat.length > 60 ? flat.slice(0, 60) + '…' : flat
+}
+
+/**
+ * Render a memo list as compact rows for the model: id, date, and a short
+ * headline only. Bodies stay out of the list so a broad listing cannot flood
+ * the context; `memos_get` is the way to read one.
  * @param title - heading line for the result.
  * @param memos - mapped memo summaries.
  * @param nextPageToken - continuation token, when more pages exist.
@@ -478,21 +503,21 @@ function renderMemoList(title, memos, nextPageToken, matched) {
     const date = (memo.createTime || '').slice(0, 10)
     const tagText = memo.tags.length ? ' #' + memo.tags.join(' #') : ''
     const pin = memo.pinned ? '📌 ' : ''
-    const body = plainText(memo.content).replace(/\n+/g, ' / ').slice(0, 300)
-    return '- [' + memo.id + '] ' + pin + date + ' ' + body + tagText
+    return '- [' + memo.id + '] ' + pin + date + ' ' + memoHeadline(memo.content) + tagText
   })
   const hitLine = matched && matched.length > 1
     ? '\n各关键词命中：' + matched.map((entry) => '"' + entry.keyword + '" ' + entry.count + ' 条').join('，')
     : ''
+  const hintLine = memos.length > 0 ? '\n（列表只给标题；读完整正文请用 memos_get 传 id）' : ''
   const more = nextPageToken ? '\n（还有更多，传 pageToken 翻页）' : ''
-  return title + '（' + memos.length + ' 条）：\n' + lines.join('\n') + hitLine + more
+  return title + '（' + memos.length + ' 条）：\n' + lines.join('\n') + hitLine + hintLine + more
 }
 
 /** memos_search — keyword and/or tag search over the user's memos. */
 function memosSearchTool(ctx) {
   return {
     name: 'memos_search',
-    description: '在用户的 memos（usememos 自托管笔记）中按关键词和/或标签搜索笔记，返回摘要列表（id、正文片段、标签、时间）。一次可传多个关键词，多个关键词之间是「或」的关系，并在结果里报告每个关键词各命中多少条。需要完整正文时再用 memos_get。用户提到「memos / 我的笔记 / 便签」并想查找内容时用这个工具，不要自己翻配置文件或手写 curl。',
+    description: '在用户的 memos（usememos 自托管笔记）中按关键词和/或标签搜索笔记。返回 id、日期和一行标题（不含正文）；要读正文再用 memos_get 传 id。一次可传多个关键词，多个关键词之间是「或」的关系，并在结果里报告每个关键词各命中多少条。用户提到「memos / 我的笔记 / 便签」并想查找内容时用这个工具，不要自己翻配置文件或手写 curl。',
     parameters: {
       type: 'object',
       properties: {
@@ -664,11 +689,11 @@ function memosGetTool(ctx) {
 function memosListTool(ctx) {
   return {
     name: 'memos_list',
-    description: '按时间倒序列出最近修改的 memos 笔记，支持分页。返回纯文本摘要；需要完整正文时用 memos_get。',
+    description: '按时间倒序列出最近修改的 memos 笔记，支持分页。只返回 id、日期和一行标题（不含正文），避免把大量笔记内容灌进上下文；需要正文时用 memos_get 传 id。默认 20 条，最大 100。',
     parameters: {
       type: 'object',
       properties: {
-        limit: { type: 'number', description: '返回条数，默认 20，最大 100' },
+        limit: { type: 'number', description: '返回条数，默认 10，最大 100' },
         pageToken: { type: 'string', description: '翻页令牌：上一次返回的 nextPageToken' },
       },
       required: [],
@@ -697,7 +722,7 @@ function memosListTool(ctx) {
         const connection = await requireConnection(ctx)
         const limit = Number.isFinite(Number(args?.limit)) && Number(args.limit) > 0
           ? Math.min(Math.floor(Number(args.limit)), 100)
-          : 20
+          : 10
         const data = await apiRequest(connection, 'GET', '/memos', {
           query: {
             pageSize: limit,

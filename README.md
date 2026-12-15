@@ -44,6 +44,9 @@
   - 写：`memos_create`、`memos_update`、`memos_delete`
   - `memos_get` 默认返回纯文本正文以省 token，需要原始 Markdown 时传
     `raw: true`。
+  - `memos_search` / `memos_list` 只返回 id、日期和一行标题，**不返回正文**；
+    这样一次列举不会把大量私密内容（密钥、密码）灌进模型上下文，读正文必须
+    显式用 `memos_get`。
   - `memos_delete` 必须显式传 `confirm: true`；不带时只返回待删内容预览，
     不会删除。
 - Markdown 渲染是插件自带的轻量实现（不依赖第三方库），不支持表格、脚注、
