@@ -97,6 +97,7 @@ window.__ModuleLoader__.load({
       'copied': '已复制',
       'openInMap': '在高德地图中查看',
       'openLinkedMemo': '打开引用的笔记',
+      'linkedMemo': '查看关联笔记',
       'reference': '引用',
       'referenced': '被引用',
       'emptyMemo': '（空笔记）',
@@ -168,6 +169,7 @@ window.__ModuleLoader__.load({
       'copied': 'Copied',
       'openInMap': 'Open in Amap',
       'openLinkedMemo': 'Open the linked memo',
+      'linkedMemo': 'View linked memo',
       'reference': 'Reference',
       'referenced': 'Referenced by',
       'emptyMemo': '(empty memo)',
@@ -1731,7 +1733,7 @@ body[data-ds-dark-theme] .dmp-page{background:var(--dsw-alias-bg-base)}
                           },
                         },
                           incoming ? h(RepliedIcon, { size: 13 }) : h(LinkIcon, { size: 13 }),
-                          h('span', { className: 'dmp-ref-title' }, ref.title || ref.name),
+                          h('span', { className: 'dmp-ref-title' }, ref.title || t('linkedMemo')),
                           h('span', { className: 'dmp-ref-label' }, incoming ? t('referenced') : t('reference'))
                         )
                       })

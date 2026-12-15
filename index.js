@@ -243,15 +243,34 @@ function listOptions(url) {
 async function listMemos(connection, url) {
   const data = await apiRequest(connection, 'GET', '/memos', { query: listOptions(url) })
   const memos = (Array.isArray(data.memos) ? data.memos : []).map(mapMemo)
-  // Fill in linked-memo titles from the same page of results.
   const snippetById = new Map()
   for (const memo of memos) {
     const snippet = String(memo.snippet ?? '').trim()
     if (snippet) snippetById.set(memo.id, snippet)
   }
+  // A linked memo may be outside this page (different pin/time order), so its
+  // title is not in snippetById. Fetch any missing ones by id.
+  const missing = new Set()
   for (const memo of memos) {
     for (const ref of memo.references || []) {
-      if (!ref.title && snippetById.has(ref.name)) ref.title = snippetById.get(ref.name)
+      if (snippetById.has(ref.name)) {
+        if (!ref.title) ref.title = snippetById.get(ref.name)
+      } else if (ref.name) {
+        missing.add(ref.name)
+      }
+    }
+  }
+  if (missing.size) {
+    await Promise.all([...missing].map(async (id) => {
+      try {
+        const other = await apiRequest(connection, 'GET', '/memos/' + encodeURIComponent(id))
+        snippetById.set(id, String(other?.snippet || '').trim())
+      } catch { /* keep the id as the fallback label */ }
+    }))
+    for (const memo of memos) {
+      for (const ref of memo.references || []) {
+        if (!ref.title && snippetById.has(ref.name)) ref.title = snippetById.get(ref.name)
+      }
     }
   }
   return {
