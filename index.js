@@ -65,6 +65,7 @@ function memoId(memo) {
 }
 
 function mapMemo(memo) {
+  const attachments = Array.isArray(memo?.attachments) ? memo.attachments : []
   return {
     id: memoId(memo),
     content: typeof memo?.content === 'string' ? memo.content : '',
@@ -75,6 +76,15 @@ function mapMemo(memo) {
     state: typeof memo?.state === 'string' ? memo.state : '',
     createTime: typeof memo?.createTime === 'string' ? memo.createTime : '',
     updateTime: typeof memo?.updateTime === 'string' ? memo.updateTime : '',
+    // Only image attachments become inline sources; the browser fetches them
+    // through this plugin's route, so the PAT never reaches the page.
+    attachments: attachments
+      .filter((item) => typeof item?.name === 'string' && String(item?.type || '').startsWith('image/'))
+      .map((item) => ({
+        name: item.name,
+        filename: typeof item.filename === 'string' ? item.filename : '',
+        type: typeof item.type === 'string' ? item.type : '',
+      })),
   }
 }
 
@@ -270,6 +280,24 @@ async function deleteMemo(connection, id) {
   await apiRequest(connection, 'DELETE', '/memos/' + encodeURIComponent(id))
 }
 
+/**
+ * Stream one memo attachment (image) from the memos instance.
+ * The PAT stays on the Host: the browser asks this route instead of memos.
+ * @param connection - resolved server and token.
+ * @param name - attachment resource name, such as `attachments/<id>`.
+ * @param signal - caller cancellation.
+ * @returns the upstream response, or undefined when the name is unusable.
+ */
+async function fetchAttachment(connection, name, signal) {
+  const id = String(name || '').trim()
+  if (!/^attachments\/[\w-]+$/.test(id)) return undefined
+  const url = connection.serverUrl + '/file/' + id
+  return await fetch(url, {
+    headers: { Authorization: 'Bearer ' + connection.accessToken },
+    signal,
+  })
+}
+
 async function testConnection(ctx) {
   const connection = await readConnection(ctx)
   if (!connection) return { ok: false, message: '尚未配置服务器地址或访问令牌。' }
@@ -382,6 +410,36 @@ export function makeRoute(ctx) {
             return
           }
           methodNotAllowed(res, method)
+          return
+        }
+        if (rest.startsWith('/attachment/') && rest.length > '/attachment/'.length) {
+          if (method !== 'GET') {
+            methodNotAllowed(res, method)
+            return
+          }
+          let name
+          try {
+            name = decodeURIComponent(rest.slice('/attachment/'.length))
+          } catch {
+            throw new ApiError(400, '附件名编码无效。')
+          }
+          const connection = await requireConnection(ctx)
+          const upstream = await fetchAttachment(connection, name)
+          if (upstream === undefined) throw new ApiError(400, '附件名无效。')
+          if (!upstream.ok) {
+            throw new ApiError(upstream.status === 404 ? 404 : 502,
+              '读取 memos 附件失败（HTTP ' + upstream.status + '）。')
+          }
+          const type = upstream.headers.get('content-type') || 'application/octet-stream'
+          if (!type.startsWith('image/')) throw new ApiError(415, '该附件不是图片。')
+          const bytes = Buffer.from(await upstream.arrayBuffer())
+          res.writeHead(200, {
+            'content-type': type,
+            'content-length': String(bytes.length),
+            'cache-control': 'private, max-age=300',
+            'x-content-type-options': 'nosniff',
+          })
+          res.end(bytes)
           return
         }
         if (rest.startsWith('/memos/') && rest.length > '/memos/'.length) {

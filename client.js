@@ -242,6 +242,12 @@ body[data-ds-dark-theme] .dmp-item:hover{background:color-mix(in srgb, var(--dsw
 .dmp-md a:hover{text-decoration:underline}
 .dmp-md strong{font-weight:600}
 .dmp-md-empty{color:var(--dsw-alias-label-secondary)}
+.dmp-md-img-wrap{display:block;margin:8px 0}
+.dmp-md-img{display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.dmp-md-img-fallback{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:8px 10px;border:1px dashed var(--dsw-alias-border-l2);border-radius:8px;font-size:12px;color:var(--dsw-alias-label-secondary);word-break:break-all}
+.dmp-md-img-fallback a{color:var(--dsw-alias-brand-primary)}
+.dmp-md-imgs{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.dmp-md-imgs .dmp-md-img-wrap{margin:0}
 .dmp-preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .dmp-tabs{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .dmp-tab{height:26px;padding:0 10px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;cursor:pointer}
@@ -340,9 +346,9 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
       return VIS_META[key] || VIS_META.private
     }
 
-    const INLINE_PATTERN = /`([^`\n]+)`|\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|_([^_\n]+)_|~~([^~\n]+)~~|\[([^\]\n]+)\]\((https?:\/\/[^)\s]+|mailto:[^)\s]+)\)|(https?:\/\/[^\s<>()[\]`]+)/g
+    const INLINE_PATTERN = /!\[([^\]]*)\]\(([^)\s]+)\)|`([^`\n]+)`|\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|_([^_\n]+)_|~~([^~\n]+)~~|\[([^\]\n]+)\]\((https?:\/\/[^)\s]+|mailto:[^)\s]+)\)|(https?:\/\/[^\s<>()[\]`]+)/g
 
-    /** Inline markdown (code, bold, italic, strike, links) as React nodes. */
+    /** Inline markdown (images, code, bold, italic, strike, links) as React nodes. */
     function renderInline(text, keyBase) {
       const nodes = []
       const source = String(text || '')
@@ -354,16 +360,18 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
         if (match.index > last) nodes.push(source.slice(last, match.index))
         const key = keyBase + '-i' + index
         index += 1
-        if (match[1] !== undefined) nodes.push(h('code', { key }, match[1]))
-        else if (match[2] !== undefined) nodes.push(h('strong', { key }, match[2]))
-        else if (match[3] !== undefined) nodes.push(h('strong', { key }, match[3]))
-        else if (match[4] !== undefined) nodes.push(h('em', { key }, match[4]))
-        else if (match[5] !== undefined) nodes.push(h('em', { key }, match[5]))
-        else if (match[6] !== undefined) nodes.push(h('del', { key }, match[6]))
-        else if (match[7] !== undefined && match[8] !== undefined) {
-          nodes.push(h('a', { key, href: match[8], target: '_blank', rel: 'noreferrer noopener' }, match[7]))
-        } else if (match[9] !== undefined) {
-          nodes.push(h('a', { key, href: match[9], target: '_blank', rel: 'noreferrer noopener' }, match[9]))
+        if (match[1] !== undefined && match[2] !== undefined) {
+          nodes.push(h(MarkdownImage, { key, src: match[2], alt: match[1] }))
+        } else if (match[3] !== undefined) nodes.push(h('code', { key }, match[3]))
+        else if (match[4] !== undefined) nodes.push(h('strong', { key }, match[4]))
+        else if (match[5] !== undefined) nodes.push(h('strong', { key }, match[5]))
+        else if (match[6] !== undefined) nodes.push(h('em', { key }, match[6]))
+        else if (match[7] !== undefined) nodes.push(h('em', { key }, match[7]))
+        else if (match[8] !== undefined) nodes.push(h('del', { key }, match[8]))
+        else if (match[9] !== undefined && match[10] !== undefined) {
+          nodes.push(h('a', { key, href: match[10], target: '_blank', rel: 'noreferrer noopener' }, match[9]))
+        } else if (match[11] !== undefined) {
+          nodes.push(h('a', { key, href: match[11], target: '_blank', rel: 'noreferrer noopener' }, match[11]))
         }
         last = match.index + match[0].length
         match = INLINE_PATTERN.exec(source)
@@ -374,6 +382,8 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
 
     const LIST_ITEM_PATTERN = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/
     const FENCE_PATTERN = /^(```|~~~)\s*([\w+#.-]*)\s*$/
+    const IMAGE_PATTERN = /^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/
+    const INLINE_IMAGE_PATTERN = /!\[([^\]]*)\]\(([^)\s]+)\)/
 
     /** Split a memo body into block-level markdown pieces. */
     function parseMarkdownBlocks(source) {
@@ -397,6 +407,13 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
           continue
         }
         if (line.trim() === '') {
+          index += 1
+          continue
+        }
+        // A line that is only an image becomes an image block of its own.
+        const standaloneImage = IMAGE_PATTERN.exec(line.trim())
+        if (standaloneImage !== null) {
+          blocks.push({ type: 'image', alt: standaloneImage[1], src: standaloneImage[2] })
           index += 1
           continue
         }
@@ -466,6 +483,9 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
     function renderBlocks(blocks, keyBase) {
       return blocks.map((block, index) => {
         const key = keyBase + '-b' + index
+        if (block.type === 'image') {
+          return h(MarkdownImage, { key, src: block.src, alt: block.alt })
+        }
         if (block.type === 'code') {
           return h('div', { key, className: 'dmp-md-pre' },
             block.lang ? h('div', { className: 'dmp-md-lang' }, block.lang) : null,
@@ -489,6 +509,75 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
         }
         return h('p', { key, className: 'dmp-md-p' }, ...renderInline(block.text, key))
       })
+    }
+
+    /**
+     * Turn an authored image destination into a URL the page can load.
+     * memos writes its own uploads as `/file/attachments/<id>[/<name>]`; those
+     * need the PAT, so they are routed through this plugin's Host proxy.
+     * @param value - the Markdown destination.
+     * @returns a page-loadable URL, or undefined for a form never rendered.
+     */
+    function resolveImageSource(value) {
+      const raw = String(value || '').trim()
+      if (!raw) return undefined
+      if (/^https?:\/\//i.test(raw)) return raw
+      if (/^data:image\//i.test(raw)) return raw
+      const attachment = /^\/?file\/(attachments\/[\w-]+)(?:\/[^/?#]*)?/.exec(raw)
+      if (attachment !== null) {
+        return '/api/dsh-memos-panel/attachment/' + encodeURIComponent(attachment[1])
+      }
+      return undefined
+    }
+
+    /**
+     * One inline image, with the host's own loading and failure presentation.
+     * A broken source falls back to its alt text and a plain link, never an
+     * error box inside the note.
+     */
+    function MarkdownImage(props) {
+      const [broken, setBroken] = useState(false)
+      const alt = props.alt || ''
+      const src = resolveImageSource(props.src)
+      if (!src) {
+        return h('span', { className: 'dmp-md-img-fallback' }, alt || props.src || '图片')
+      }
+      if (broken) {
+        return h('div', { className: 'dmp-md-img-fallback' },
+          h('span', null, alt || '图片'),
+          h('a', { href: src, target: '_blank', rel: 'noreferrer noopener' }, props.src))
+      }
+      return h('span', { className: 'dmp-md-img-wrap' },
+        h('img', {
+          className: 'dmp-md-img',
+          src,
+          alt,
+          loading: 'lazy',
+          decoding: 'async',
+          onError: () => setBroken(true),
+        })
+      )
+    }
+
+    /**
+     * Image attachments that live on the memo rather than in its text.
+     * The browser loads them through this plugin's Host route, so the token
+     * never reaches the page. Renders nothing when the memo has none.
+     */
+    function AttachmentStrip(props) {
+      const items = Array.isArray(props.attachments) ? props.attachments : []
+      if (items.length === 0) return null
+      return h('div', { className: 'dmp-md-imgs' },
+        items.map((item, index) => {
+          const name = String(item?.name || '')
+          if (!name) return null
+          return h(MarkdownImage, {
+            key: (props.keyBase || 'att') + '-' + index,
+            src: '/api/dsh-memos-panel/attachment/' + encodeURIComponent(name),
+            alt: item.filename || '图片',
+          })
+        })
+      )
     }
 
     /** One memo body rendered as markdown. */
@@ -748,6 +837,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                 content: memo.content || '',
                 visibility: memo.visibility || 'PRIVATE',
                 pinned: memo.pinned === true,
+                attachments: Array.isArray(memo.attachments) ? memo.attachments : [],
                 updatedAt: memo.updateTime || '',
               }
               setEditing(value)
@@ -815,6 +905,7 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                 content: saved.content || '',
                 visibility: saved.visibility || 'PRIVATE',
                 pinned: saved.pinned === true,
+                attachments: Array.isArray(saved.attachments) ? saved.attachments : [],
                 updatedAt: saved.updateTime || '',
               }
               setEditing(value)
@@ -1032,7 +1123,8 @@ html[data-platform='darwin'] .dmp-page{padding-top:calc(28px + var(--dsh-frame-t
                           text: editing.content,
                           keyBase: 'preview-' + (editing.id || 'new'),
                           placeholder: t('emptyMemo'),
-                        })
+                        }),
+                        h(AttachmentStrip, { attachments: editing.attachments, keyBase: 'att-' + (editing.id || 'new') })
                       )
                 ),
                 h('div', { className: 'dmp-row' },

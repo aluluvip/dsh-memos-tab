@@ -1,6 +1,6 @@
 {
   "name": "dsh-memos-panel",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "private": true,
   "description": "Browse, search, create, and edit memos notes in a DSH sidebar panel, with a Settings entry for the connection.",
   "type": "module",
